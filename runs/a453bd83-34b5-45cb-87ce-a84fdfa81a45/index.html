@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111a1c" />
+    <meta name="description" content="An interactive multi-elevator building simulator." />
+    <title>Liftworks — Elevator Simulator</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23111a1c'/%3E%3Cpath d='M7 5h7v22H7zm11 0h7v16h-7z' fill='%23f6b63f'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Liftworks home">
+          <span class="brand-mark" aria-hidden="true">
+            <span></span><span></span>
+          </span>
+          <span>LIFTWORKS<small>BUILDING SYSTEMS</small></span>
+        </a>
+        <div class="system-status"><span class="status-dot"></span> SYSTEM OPERATIONAL</div>
+        <div class="clock">
+          <span id="clock-time">00:00:00</span>
+          <small>LOCAL BUILDING TIME</small>
+        </div>
+      </header>
+
+      <main>
+        <section class="intro">
+          <div>
+            <p class="eyebrow">LIVE SIMULATION / TOWER 01</p>
+            <h1>Vertical transport,<br /><em>under control.</em></h1>
+          </div>
+          <p class="intro-copy">A real-time elevator dispatch simulation. Call a car from any floor, select a destination, and watch the building respond.</p>
+        </section>
+
+        <section class="metrics" aria-label="Simulation metrics">
+          <article class="metric">
+            <div class="metric-icon">↗</div>
+            <div><span class="metric-label">ACTIVE CARS</span><strong id="active-cars">0</strong><small> / 4</small></div>
+          </article>
+          <article class="metric">
+            <div class="metric-icon">◎</div>
+            <div><span class="metric-label">QUEUE</span><strong id="queue-count">0</strong><small> requests</small></div>
+          </article>
+          <article class="metric">
+            <div class="metric-icon">◷</div>
+            <div><span class="metric-label">AVG. WAIT</span><strong id="avg-wait">0.0</strong><small> sec</small></div>
+          </article>
+          <article class="metric">
+            <div class="metric-icon">✓</div>
+            <div><span class="metric-label">COMPLETED</span><strong id="completed-count">0</strong><small> trips</small></div>
+          </article>
+        </section>
+
+        <section class="workspace">
+          <div class="building-panel">
+            <div class="panel-heading">
+              <div><span class="section-number">01</span><h2>Building overview</h2></div>
+              <div class="legend">
+                <span><i class="legend-dot amber"></i>Moving</span>
+                <span><i class="legend-dot mint"></i>Doors open</span>
+                <span><i class="legend-dot gray"></i>Idle</span>
+              </div>
+            </div>
+            <div class="building-wrap">
+              <div id="building" class="building" aria-label="Ten-floor, four-elevator building"></div>
+            </div>
+            <div class="building-footer">
+              <span><i></i> SELECT A HALL DIRECTION TO CALL A CAR</span>
+              <span id="building-rate">1× SIMULATION SPEED</span>
+            </div>
+          </div>
+
+          <aside class="control-panel">
+            <div class="panel-heading">
+              <div><span class="section-number">02</span><h2>Simulation controls</h2></div>
+            </div>
+            <div class="playback-controls">
+              <button id="pause-button" class="primary-button" type="button"><span id="pause-icon">Ⅱ</span><span id="pause-label">Pause</span></button>
+              <button id="reset-button" class="icon-button" type="button" aria-label="Reset simulation" title="Reset simulation">↻</button>
+            </div>
+            <label class="speed-control">
+              <span>SIMULATION SPEED <output id="speed-output">1×</output></span>
+              <input id="speed-range" type="range" min="0.5" max="3" step="0.5" value="1" aria-label="Simulation speed" />
+              <span class="range-labels"><i>0.5×</i><i>1×</i><i>2×</i><i>3×</i></span>
+            </label>
+            <div class="panel-divider"></div>
+            <div class="events-heading"><h3>ACTIVITY</h3><span id="event-count">0 EVENTS</span></div>
+            <div id="event-log" class="event-log" aria-live="polite"></div>
+            <div class="dispatch-note">
+              <span class="note-icon">i</span>
+              <p><strong>NEAREST-CAR DISPATCH</strong><br />Calls are assigned by travel distance and current direction to reduce passenger wait time.</p>
+            </div>
+          </aside>
+        </section>
+
+        <section class="cars-section">
+          <div class="section-heading">
+            <div><span class="section-number">03</span><h2>Car controls</h2></div>
+            <p>Select a destination from inside each elevator.</p>
+          </div>
+          <div id="car-controls" class="car-grid"></div>
+        </section>
+      </main>
+
+      <footer>
+        <span>LIFTWORKS © 2026</span>
+        <span>10 FLOORS <b>×</b> 4 ELEVATORS <b>•</b> REAL-TIME PHYSICS</span>
+        <span>CONFIGURATION: DEFAULT</span>
+      </footer>
+    </div>
+    <script type="module" src="./script.ts"></script>
+  </body>
+</html>

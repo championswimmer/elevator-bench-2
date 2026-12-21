@@ -1,0 +1,82 @@
+{
+  "id": "a453bd83-34b5-45cb-87ce-a84fdfa81a45",
+  "created_at": "2026-12-21T03:34:20.677Z",
+  "folder": "/home/championswimmer/Development/LLM/elevator-bench-2/runs/a453bd83-34b5-45cb-87ce-a84fdfa81a45",
+  "prompt": {
+    "type": "abstract",
+    "source": "seed/PROMPT-abstract.md"
+  },
+  "harness": "copilot-cli",
+  "notes": "copilot with mai models",
+  "analysis": {
+    "analysed_at": "2026-12-21T03:49:19.529Z",
+    "harness": "copilot-cli",
+    "session_files": [
+      "/home/championswimmer/.copilot/session-state/a713baac-db08-438d-a8e9-725a27cf69c8/events.jsonl"
+    ],
+    "models_used": [
+      "mai-code-2"
+    ],
+    "timing": {
+      "start_time": "2026-12-21T03:34:31.722Z",
+      "end_time": "2026-12-21T03:41:12.008Z",
+      "duration_seconds": 400.286,
+      "duration_hms": "00:06:40",
+      "duration_human": "6m 40s"
+    },
+    "tokens": {
+      "input": 132388,
+      "output": 19018,
+      "cache_read": 1148800,
+      "cache_write": 0,
+      "reasoning": 1878,
+      "total": 1300206
+    },
+    "calls": 28,
+    "stats": {
+      "turns": 2,
+      "tool_calls": 39,
+      "tool_calls_errored": 0,
+      "tool_call_error_rate_pct": 0.0,
+      "llm_calls": {
+        "main": 28,
+        "subagent": 0,
+        "total": 28
+      }
+    },
+    "cost": {
+      "total_usd": 0.142459,
+      "complete": true,
+      "sources": [
+        "estimated"
+      ],
+      "unknown_models": []
+    },
+    "by_model": {
+      "mai-code-2": {
+        "model": "mai-code-2",
+        "provider": "copilot",
+        "calls": 28,
+        "main_calls": 28,
+        "subagent_calls": 0,
+        "tokens": {
+          "input": 132388,
+          "output": 19018,
+          "cache_read": 1148800,
+          "cache_write": 0,
+          "reasoning": 1878,
+          "total": 1300206
+        },
+        "cost_usd": 0.142459,
+        "cost_source": "estimated",
+        "reported_cost_usd": null,
+        "extra": {
+          "premium_requests": 28.0
+        }
+      }
+    },
+    "extra": {
+      "premium_requests": 28.0
+    }
+  }
+}
