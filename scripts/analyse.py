@@ -429,11 +429,35 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Do not write the analysis result back into data.json.",
     )
+    parser.add_argument(
+        "--sync-pricing",
+        action="store_true",
+        help="Refresh scripts/gemini_pricing.json from Google's official API pricing docs before analysing.",
+    )
     return parser
 
 
 def main(argv: Optional[list[str]] = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.sync_pricing:
+        stream = sys.stderr if args.as_json else sys.stdout
+        try:
+            import sync_gemini_pricing
+
+            synced = sync_gemini_pricing.sync_gemini_pricing()
+            print(
+                dim(
+                    f"Synced {len(synced['models'])} Gemini models (as_of={synced['as_of']}) "
+                    "from Google pricing docs."
+                ),
+                file=stream,
+            )
+        except Exception as exc:
+            print(
+                yellow(f"Warning: failed to sync Gemini pricing ({exc}); using cached/built-in rates."),
+                file=sys.stderr,
+            )
+
     runs_dir = Path(args.runs_dir).expanduser().resolve() if args.runs_dir else (REPO_ROOT / "runs")
 
     try:

@@ -97,12 +97,25 @@ Each run directory stores its metadata and analysis output in `runs/<uuid>/data.
 
 `prepare.sh` initializes the top-level fields; `analyse.sh` populates (and updates) the `analysis` object unless `--no-save` is passed.
 
-## Pricing Overrides (`pricing.json`)
+## Pricing Table & Overrides (`gemini_pricing.json`, `pricing.json`)
 
-Cost estimates use built-in per-model token rates by default. You can override or add model pricing (USD per 1M tokens) by placing a `pricing.json` file at either:
+Cost estimates look up USD per 1M token rates in the following order:
 
-1. `<repo>/pricing.json` (checked first), or
-2. `~/.config/elevator-bench-2/pricing.json`
+1. User override `<repo>/pricing.json` (highest precedence)
+2. User override `~/.config/elevator-bench-2/pricing.json`
+3. Synced Google Gemini API pricing table at `scripts/gemini_pricing.json` (pulled from Google's official [`pricing.md.txt`](https://ai.google.dev/gemini-api/docs/pricing.md.txt))
+4. Built-in fallback `MODEL_PRICING` in `scripts/pricing.py`
+5. Opportunistic read-only fallback to `~/.pi/agent/models.json` or `models-store.json`
+
+To refresh the Google Gemini API pricing table:
+
+```bash
+python3 scripts/sync_gemini_pricing.py
+# or refresh inline before analysing a run:
+./analyse.sh --sync-pricing --latest
+```
+
+`sync_gemini_pricing.py` selects the active rate for today's date (or `--as-of YYYY-MM-DD`) for date-gated Gemini pricing, uses the base `<= 200k` prompt tier, and tracks Gemini 4 cache-write pricing starting January 12, 2027.
 
 ## CLI Flags
 
@@ -124,3 +137,4 @@ Cost estimates use built-in per-model token rates by default. You can override o
 | `--session <path>` | Explicit path to a session log file or directory (useful for `other` or custom locations). |
 | `--json` | Emit the analysis result as raw JSON to stdout. |
 | `--no-save` | Print analysis without writing back to `data.json`. |
+| `--sync-pricing` | Refresh `scripts/gemini_pricing.json` from Google's official API pricing docs before analysing. |

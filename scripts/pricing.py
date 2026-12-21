@@ -41,7 +41,16 @@ MODEL_PRICING: dict[str, dict[str, float]] = {
     "o3-mini": {"input": 1.1, "output": 4.4, "cache_read": 0.55, "cache_write": 0.0},
     "o4-mini": {"input": 1.1, "output": 4.4, "cache_read": 0.275, "cache_write": 0.0},
     "gpt-oss-120b": {"input": 0.15, "output": 0.6, "cache_read": 0.075, "cache_write": 0.0},
-    # Google Gemini
+    # Google Gemini (fallback; kept in sync with scripts/gemini_pricing.json)
+    "gemini-4-carbon": {"input": 4.0, "output": 20.0, "cache_read": 0.2, "cache_write": 0.0},
+    "gemini-4-neon": {"input": 3.0, "output": 15.0, "cache_read": 0.15, "cache_write": 0.0},
+    "gemini-helium": {"input": 1.5, "output": 7.5, "cache_read": 0.075, "cache_write": 0.0},
+    "gemini-4-helium": {"input": 1.5, "output": 7.5, "cache_read": 0.075, "cache_write": 0.0},
+    "gemini-4-hydrogen": {"input": 1.5, "output": 7.5, "cache_read": 0.075, "cache_write": 0.0},
+    "gemini-3.8-flash": {"input": 0.75, "output": 3.75, "cache_read": 0.075, "cache_write": 0.0},
+    "gemini-3.6-flash": {"input": 0.75, "output": 3.75, "cache_read": 0.075, "cache_write": 0.0},
+    "gemini-3.5-flash-lite": {"input": 0.3, "output": 2.5, "cache_read": 0.03, "cache_write": 0.0},
+    "gemini-3.1-flash-lite": {"input": 0.25, "output": 1.5, "cache_read": 0.025, "cache_write": 0.0},
     "gemini-3.1-pro": {"input": 2.0, "output": 12.0, "cache_read": 0.2, "cache_write": 0.0},
     "gemini-3-pro": {"input": 2.0, "output": 12.0, "cache_read": 0.2, "cache_write": 0.0},
     "gemini-3-flash": {"input": 0.5, "output": 3.0, "cache_read": 0.05, "cache_write": 0.0},
@@ -67,6 +76,7 @@ _DIGIT_DOT_DIGIT_RE = re.compile(r"(\d)\.(\d)")
 _BOUNDARY_CHARS = ("-", ".", ":", "_")
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
+GEMINI_PRICING_PATH = Path(__file__).resolve().parent / "gemini_pricing.json"
 
 
 def _coerce_rate(value: Any) -> Optional[float]:
@@ -120,6 +130,12 @@ def _read_override_file(path: Path) -> dict[str, dict[str, float]]:
         if rates is not None:
             result[key.strip().lower()] = rates
     return result
+
+
+def load_gemini_pricing(path: Optional[Path] = None) -> dict[str, dict[str, float]]:
+    """Load synced Google Gemini API pricing from scripts/gemini_pricing.json."""
+    target = Path(path) if path is not None else GEMINI_PRICING_PATH
+    return _read_override_file(target)
 
 
 def load_override_pricing(extra_paths: Optional[list[str]] = None) -> dict[str, dict[str, float]]:
@@ -267,13 +283,18 @@ def _load_pi_fallback_pricing() -> dict[str, dict[str, float]]:
     return result
 
 
-def lookup_rates(model: str, override_paths: Optional[list[str]] = None) -> Optional[dict[str, float]]:
+def lookup_rates(
+    model: str,
+    override_paths: Optional[list[str]] = None,
+    gemini_pricing_path: Optional[Path] = None,
+) -> Optional[dict[str, float]]:
     """Look up USD per 1M token rates for a model.
 
     Lookup order:
     1. User overrides (exact, normalized exact, longest prefix)
-    2. Built-in MODEL_PRICING (exact, normalized exact, longest prefix)
-    3. Opportunistic read-only fallback to ~/.pi/agent/models.json or models-store.json
+    2. Pulled Google Gemini API pricing table (scripts/gemini_pricing.json)
+    3. Built-in MODEL_PRICING (exact, normalized exact, longest prefix)
+    4. Opportunistic read-only fallback to ~/.pi/agent/models.json or models-store.json
     """
     if not isinstance(model, str) or not model.strip():
         return None
@@ -285,6 +306,12 @@ def lookup_rates(model: str, override_paths: Optional[list[str]] = None) -> Opti
     overrides = load_override_pricing(override_paths)
     if overrides:
         found = _lookup_in_table(candidates, overrides)
+        if found is not None:
+            return found
+
+    gemini_table = load_gemini_pricing(gemini_pricing_path)
+    if gemini_table:
+        found = _lookup_in_table(candidates, gemini_table)
         if found is not None:
             return found
 
@@ -319,12 +346,21 @@ def _get_token_count(tokens: Any, key: str) -> int:
         return 0
 
 
-def estimate_cost(model: str, tokens: Any, override_paths: Optional[list[str]] = None) -> Optional[float]:
+def estimate_cost(
+    model: str,
+    tokens: Any,
+    override_paths: Optional[list[str]] = None,
+    gemini_pricing_path: Optional[Path] = None,
+) -> Optional[float]:
     """Estimate USD cost for a model and TokenUsage/dict.
 
     Returns None when model pricing is unknown (never returns 0.0 for unknown models).
     """
-    rates = lookup_rates(model, override_paths=override_paths)
+    rates = lookup_rates(
+        model,
+        override_paths=override_paths,
+        gemini_pricing_path=gemini_pricing_path,
+    )
     if rates is None:
         return None
 

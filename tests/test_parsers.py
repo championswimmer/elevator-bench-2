@@ -8,6 +8,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -19,6 +20,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 import analyse  # noqa: E402
 import prepare  # noqa: E402
 import pricing  # noqa: E402
+import sync_gemini_pricing  # noqa: E402
 from parsers import (  # noqa: E402
     TokenUsage,
     finalize_analysis,
@@ -817,6 +819,211 @@ class TestPrepareAndAnalyseFlow(unittest.TestCase):
             )
             self.assertEqual(saved["analysis"]["timing"]["duration_hms"], "00:05:30")
             self.assertGreater(saved["analysis"]["cost"]["total_usd"], 0)
+
+
+class TestGeminiPricingSync(unittest.TestCase):
+    SAMPLE_MD = """# Gemini Developer API pricing
+
+## Gemini Carbon {#gemini-4-carbon}
+
+*[`gemini-4-carbon`](/docs/models/gemini-4-carbon)*
+
+Standard
+
+<table>
+<thead><tr><th>Feature</th><th>Free Tier</th><th>Paid Tier, per 1M tokens in USD</th></tr></thead>
+<tbody>
+<tr><th>Input price</th><th>Not available</th><th>$4.00</th></tr>
+<tr><td>Output price (including thinking tokens)</td><td>Not available</td><td>$20.00</td></tr>
+<tr><td>Context caching price</td><td>Not available</td><td>$0.20 Implicit caching only.</td></tr>
+</tbody>
+</table>
+
+## Gemini Helium {#gemini-helium}
+
+*[`gemini-helium`](/docs/models/gemini-helium)*
+
+Standard
+
+<table>
+<thead><tr><th>Feature</th><th>Free Tier</th><th>Paid Tier, per 1M tokens in USD</th></tr></thead>
+<tbody>
+<tr><th>Input price</th><th>Free of charge</th><th>$1.50</th></tr>
+<tr><td>Output price (including thinking tokens)</td><td>Free of charge</td><td>$7.50</td></tr>
+<tr><td>Context caching price</td><td>Free of charge</td><td>$0.075 Implicit caching only.</td></tr>
+</tbody>
+</table>
+
+## Gemini 3.8 Flash {#gemini-3.8-flash}
+
+*[`gemini-3.8-flash`](/docs/models/gemini-3.8-flash)*
+
+Standard
+
+<table>
+<thead><tr><th>Feature</th><th>Free Tier</th><th>Paid Tier, per 1M tokens in USD</th></tr></thead>
+<tbody>
+<tr><th>Input price</th><th>Free of charge</th><th>$0.75 through December 31, 2026.<br>$1.50 starting January 1, 2027.</th></tr>
+<tr><td>Output price (including thinking tokens)</td><td>Free of charge</td><td>$3.75 through December 31, 2026.<br>$7.50 starting January 1, 2027.</td></tr>
+<tr><td>Context caching price</td><td>Free of charge</td><td>$0.075 through December 31, 2026.<br>$0.15 starting January 1, 2027.<br>$0.50 / 1,000,000 tokens per hour (storage price) through December 31, 2026.</td></tr>
+</tbody>
+</table>
+
+## Gemini 3.1 Pro Preview {#gemini-3.1-pro-preview}
+
+*[`gemini-3.1-pro-preview`](/docs/models/gemini-3.1-pro-preview) and [`gemini-3.1-pro-preview-customtools`](/docs/models/gemini-3.1-pro-preview#custom)*
+
+Standard
+
+<table>
+<thead><tr><th>Feature</th><th>Free Tier</th><th>Paid Tier, per 1M tokens in USD</th></tr></thead>
+<tbody>
+<tr><th>Input price</th><th>Not available</th><th>$2.00, prompts <= 200k tokens<br>$4.00, prompts > 200k tokens</th></tr>
+<tr><td>Output price (including thinking tokens)</td><td>Not available</td><td>$12.00, prompts <= 200k tokens<br>$18.00, prompts > 200k</td></tr>
+<tr><td>Context caching price</td><td>Not available</td><td>$0.20, prompts <= 200k tokens<br>$0.40, prompts > 200k<br>$4.50 / 1,000,000 tokens per hour (storage price)</td></tr>
+</tbody>
+</table>
+
+## Gemini 3 Flash Preview {#gemini-3-flash-preview}
+
+*[`gemini-3-flash-preview`](/docs/models/gemini-3-flash-preview)*
+
+Standard
+
+<table>
+<thead><tr><th>Feature</th><th>Free Tier</th><th>Paid Tier, per 1M tokens in USD</th></tr></thead>
+<tbody>
+<tr><th>Input price</th><th>Free</th><th>$0.50 (text / image / video) $1.00 (audio)</th></tr>
+<tr><td>Output price (including thinking tokens)</td><td>Free</td><td>$3.00</td></tr>
+<tr><td>Context caching price</td><td>Free</td><td>$0.05 (text / image / video) $0.10 (audio) $1.00 / 1,000,000 tokens per hour (storage price)</td></tr>
+</tbody>
+</table>
+
+## Gemini Decision 2 {#gemini-decision-2}
+
+*[`gemini-decision-2`](/docs/models/gemini-decision-2)*
+
+Standard
+
+<table>
+<thead><tr><th>Feature</th><th>Free Tier</th><th>Paid Tier, per 1M tokens in USD</th></tr></thead>
+<tbody>
+<tr><th>Input price (text, image, video, audio, PDF)</th><th>Free</th><th>$0.10</th></tr>
+<tr><td>Output price</td><td>Not applicable (0 output tokens)</td><td>Not applicable (0 output tokens)</td></tr>
+</tbody>
+</table>
+
+## Gemini 2.5 Flash Image {#gemini-2.5-flash-image}
+
+*[`gemini-2.5-flash-image`](/docs/models/gemini-2.5-flash-image)*
+
+Standard
+
+<table>
+<thead><tr><th>Feature</th><th>Free Tier</th><th>Paid Tier, per 1M tokens in USD</th></tr></thead>
+<tbody>
+<tr><th>Input price</th><th>Not available</th><th>$0.30 (text / image)</th></tr>
+<tr><td>Output price</td><td>Not available</td><td>$0.039 per image*</td></tr>
+</tbody>
+</table>
+
+## Gemini 2.5 Pro Preview TTS {#gemini-2.5-pro-preview-tts}
+
+*[`gemini-2.5-pro-preview-tts`](/docs/models/gemini-2.5-pro-preview-tts)*
+
+Standard
+
+<table>
+<thead><tr><th>Feature</th><th>Free Tier</th><th>Paid Tier, per 1M tokens in USD</th></tr></thead>
+<tbody>
+<tr><th>Input price</th><th>Not available</th><th>$1.00 (text)</th></tr>
+<tr><td>Output price</td><td>Not available</td><td>$20.00 (audio)</td></tr>
+</tbody>
+</table>
+"""
+
+    def test_parse_gemini_pricing_markdown_dates_tiers_and_filters(self) -> None:
+        models_2026 = sync_gemini_pricing.parse_gemini_pricing_markdown(
+            self.SAMPLE_MD, as_of=date(2026, 12, 21)
+        )
+        # Gemini 4 rates before 2027-01-12 cache-write change
+        self.assertEqual(
+            models_2026["gemini-4-carbon"],
+            {"input": 4.0, "output": 20.0, "cache_read": 0.2, "cache_write": 0.0},
+        )
+        self.assertEqual(models_2026["gemini-helium"], models_2026["gemini-4-helium"])
+        self.assertEqual(
+            models_2026["gemini-helium"],
+            {"input": 1.5, "output": 7.5, "cache_read": 0.075, "cache_write": 0.0},
+        )
+        # Date-gated intro pricing active on 2026-12-21
+        self.assertEqual(
+            models_2026["gemini-3.8-flash"],
+            {"input": 0.75, "output": 3.75, "cache_read": 0.075, "cache_write": 0.0},
+        )
+        # Tiered <= 200k and -preview alias
+        self.assertEqual(
+            models_2026["gemini-3.1-pro-preview"],
+            {"input": 2.0, "output": 12.0, "cache_read": 0.2, "cache_write": 0.0},
+        )
+        self.assertEqual(models_2026["gemini-3.1-pro"], models_2026["gemini-3.1-pro-preview"])
+        # Modality-split ignores audio and storage price
+        self.assertEqual(
+            models_2026["gemini-3-flash-preview"],
+            {"input": 0.5, "output": 3.0, "cache_read": 0.05, "cache_write": 0.0},
+        )
+        self.assertEqual(models_2026["gemini-3-flash"], models_2026["gemini-3-flash-preview"])
+        # Non-text / zero-output models skipped
+        self.assertNotIn("gemini-decision-2", models_2026)
+        self.assertNotIn("gemini-2.5-flash-image", models_2026)
+        self.assertNotIn("gemini-2.5-pro-preview-tts", models_2026)
+
+        # Future dates: 2027-01-01 flips Gemini 3.8 Flash; 2027-01-12 enables Gemini 4 cache_write
+        models_2027_jan1 = sync_gemini_pricing.parse_gemini_pricing_markdown(
+            self.SAMPLE_MD, as_of=date(2027, 1, 1)
+        )
+        self.assertEqual(
+            models_2027_jan1["gemini-3.8-flash"],
+            {"input": 1.5, "output": 7.5, "cache_read": 0.15, "cache_write": 0.0},
+        )
+        self.assertEqual(models_2027_jan1["gemini-4-carbon"]["cache_write"], 0.0)
+
+        models_2027_jan12 = sync_gemini_pricing.parse_gemini_pricing_markdown(
+            self.SAMPLE_MD, as_of=date(2027, 1, 12)
+        )
+        self.assertEqual(models_2027_jan12["gemini-4-carbon"]["cache_write"], 5.0)
+        self.assertEqual(models_2027_jan12["gemini-helium"]["cache_write"], 1.875)
+        self.assertEqual(models_2027_jan12["gemini-4-helium"]["cache_write"], 1.875)
+
+    def test_lookup_from_synced_gemini_table_and_override_precedence(self) -> None:
+        t = TokenUsage(input=1_000_000, output=1_000_000, cache_read=1_000_000, cache_write=0)
+        # Resolved directly from scripts/gemini_pricing.json (with -high suffix stripping)
+        self.assertAlmostEqual(pricing.estimate_cost("gemini-helium-high", t), 9.075, places=6)
+        self.assertAlmostEqual(pricing.estimate_cost("gemini-4-neon-high", t), 18.15, places=6)
+        self.assertAlmostEqual(pricing.estimate_cost("gemini-4-carbon", t), 24.2, places=6)
+        self.assertAlmostEqual(pricing.estimate_cost("gemini-3.8-flash", t), 4.575, places=6)
+
+        # User override must still take precedence over scripts/gemini_pricing.json
+        with tempfile.TemporaryDirectory() as tmp:
+            override = Path(tmp) / "pricing.json"
+            override.write_text(
+                json.dumps(
+                    {
+                        "gemini-4-carbon": {
+                            "input": 10.0,
+                            "output": 50.0,
+                            "cache_read": 1.0,
+                            "cache_write": 0.0,
+                        }
+                    }
+                ),
+                encoding="utf-8",
+            )
+            self.assertAlmostEqual(
+                pricing.estimate_cost("gemini-4-carbon", t, override_paths=[str(override)]),
+                61.0,
+                places=6,
+            )
 
 
 if __name__ == "__main__":
