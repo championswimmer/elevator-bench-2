@@ -38,6 +38,20 @@ cd ../..
 ./analyse.sh --latest
 ```
 
+## GitHub Pages
+
+Every push runs `.github/workflows/pages.yml` (except pushes to the generated
+`gh-pages` branch). The workflow installs Bun, rebuilds each
+`runs/<uuid>/dist` from that run's `index.html`, and publishes a clean generated
+site to the `gh-pages` branch. Configure the repository's Pages source to
+deploy from the `gh-pages` branch and its root.
+
+The published branch contains only `dist` build output for each run plus a
+top-level `index.html` linking the runs and their cost, token, duration, model,
+prompt, and harness metadata. Run `python3 scripts/build_pages.py` locally to
+recreate the `_site` staging directory; both `dist/` and `_site/` are ignored on
+`main`.
+
 ## Prompt Types
 
 Each run copies one of two seed prompts into `runs/<uuid>/PROMPT.md`:
