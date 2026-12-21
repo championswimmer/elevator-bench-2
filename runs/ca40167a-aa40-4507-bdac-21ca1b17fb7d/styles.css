@@ -1,0 +1,306 @@
+@font-face {
+  font-family: Lift;
+  src: url('./lift.ttf') format('truetype');
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --white: #f5f3ff;
+  --lavender: #bb9aff;
+  --muted: #aaaad0;
+  --base: #1d1d3d;
+  --outline: #575489;
+  --ink: #0b0b23;
+  --display: Lift, monospace;
+  --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  font: clamp(13px,min(1.2vw,1.86vh),17px)/1.2 var(--mono);
+  background: #11112f;
+  color: var(--white);
+}
+* {box-sizing:border-box}
+body, h1, h2, dl, dd {margin:0}
+body {min-height:100svh; display:flex; padding:2rem 0 2.5rem}
+#sky {position:fixed; inset:0; width:100%; height:100%; z-index:-1}
+canvas {display:block; image-rendering:pixelated}
+main {width:min(68rem,95%); margin:auto}
+header, nav, h1, h2, button, [data-icon] {display:flex; align-items:center}
+header {justify-content:space-between; margin-bottom:1.625rem}
+h1,h2 {font:normal 2.625rem/1.15 var(--display); text-shadow:0 .1em #5c4a96,0 .18em #0e0b2b}
+h1 {gap:.75rem; letter-spacing:.025em}
+h1 span {font-size:3rem; color:var(--lavender); filter:drop-shadow(0 3px #7049c5)}
+h2 {font-size:1.5rem; line-height:1.25; gap:.75rem; letter-spacing:.035em; text-shadow:0 2px #090c20}
+h2 span {color:var(--lavender); font-size:1.625rem}
+svg {width:1em; height:1em; flex:none; shape-rendering:crispEdges}
+nav {gap:.75rem}
+button {
+  --bg:#34345d;
+  --line:#525384;
+  --lip:#202041;
+  appearance:none; cursor:pointer; user-select:none; touch-action:manipulation;
+  color:var(--white); font:inherit; justify-content:center; padding:0;
+  background:var(--bg);
+  border:2px solid var(--line);
+  border-radius:.45rem;
+  box-shadow:inset 0 2px #ffffff0c,inset 0 -.22rem var(--lip),0 2px var(--ink);
+  transition:filter .1s, background-color .12s, border-color .12s;
+  -webkit-tap-highlight-color:transparent;
+}
+@media(hover:hover) {
+  button:enabled:hover {filter:brightness(1.28)}
+}
+button:focus-visible {outline:3px solid #fff7ca; outline-offset:2px; z-index:3}
+button:enabled:active {translate:0 2px; box-shadow:none}
+button:disabled {cursor:default; filter:brightness(.71)}
+nav button {
+  --bg:#24234a;
+  --line:#56568c;
+  --lip:#171634;
+  border-radius:.55rem;
+  gap:.55rem;
+  min-width:2.875rem;
+  height:2.875rem;
+  padding:0 .7rem;
+  box-shadow:inset 0 2px #ffffff0b,inset 0 -3px var(--lip),0 3px 0 #0d0a29;
+  font:bold 1rem var(--mono)
+}
+nav svg {font-size:1.25rem; color:#d3ceff}
+#pause {min-width:6.875rem}
+#speed {min-width:5rem}
+#speed svg, #sound[aria-pressed=true] {color:var(--lavender)}
+.paused #pause {color:var(--ink); --bg:var(--lavender); --line:#d0baff; --lip:#9873d8}
+.paused #pause svg {color:inherit}
+.layout {display:grid; grid-template-columns:minmax(0,1fr) 23rem; gap:1.5rem}
+.panel {
+  position:relative;
+  background:var(--base);
+  border:2px solid var(--outline);
+  border-radius:.875rem;
+  box-shadow:inset 0 3px #343360,inset 0 -4px #161631,0 0 0 3px #0b0a23,
+    0 .5rem #0c0a26,0 1.25rem 2rem #08072463;
+}
+
+/* Tower */
+.building {
+  --number:4rem;
+  --call:5rem;
+  --hall:3.75rem;
+  --platform:calc(var(--number) + var(--call) + var(--hall));
+  display:flex; flex-direction:column; overflow:hidden;
+  padding:0 1rem 1rem .5rem;
+  background:#212143;
+}
+.headings {display:grid; grid-template-columns:var(--number) var(--call) var(--hall) minmax(0,1fr); align-items:center; min-height:4rem}
+.headings>span,.label {text-transform:uppercase; font:bold .875rem/1.2 var(--mono); letter-spacing:.1em; color:var(--muted)}
+.headings>span {text-align:center; font-size:.8125rem}
+#shaft-titles,#shafts {grid-column:4; display:grid; grid-template-columns:repeat(var(--cars),minmax(0,1fr))}
+#shaft-titles button {
+  margin:auto;
+  min-width:80%;
+  height:2rem;
+  border:none; background:none;
+  color:var(--accent); box-shadow:none;
+  font:1.125rem/1 var(--display);
+  letter-spacing:.035em;
+  gap:.35rem;
+  white-space:nowrap;
+  text-shadow:0 0 12px color-mix(in srgb,var(--accent) 30%,transparent);
+}
+#shaft-titles button::before,#status::before {
+  content:''; width:.45rem; height:.45rem; background:var(--accent);
+  box-shadow:0 0 .55rem color-mix(in srgb,var(--accent) 65%,transparent);
+}
+#shaft-titles button.active::before {animation:blink 1.15s infinite}
+.paused #shaft-titles button::before {animation-play-state:paused}
+@keyframes blink {50% {opacity:.4}}
+.tower {display:flex; flex:1; min-height:calc(3.5rem * var(--floors))}
+#landings {display:grid; grid-template-rows:repeat(var(--floors),1fr); width:var(--platform)}
+.landing {
+  display:grid;
+  grid-template-columns:var(--number) var(--call) var(--hall);
+  align-items:center;
+  position:relative;
+  color:#d1d1ef;
+  font:1.375rem/1 var(--display);
+  text-align:center;
+}
+.landing::before {
+  content:''; position:absolute; left:.5rem; right:0; top:0; height:2px;
+  background:#32335b; box-shadow:0 -2px #151631;
+}
+.landing:last-child::after {
+  content:''; position:absolute; left:.5rem; right:0; bottom:0; height:2px;
+  background:#33345f; box-shadow:0 2px #14132f;
+}
+.landing>div {display:grid; grid-template-columns:repeat(2,1fr); gap:.45rem}
+.landing canvas {width:100%; align-self:end; margin-bottom:1px}
+.landing button {
+  --bg:#383965; --lip:#24244b;
+  aspect-ratio:1; width:100%; color:#dfdfff;
+  font-size:1.25rem;
+}
+.landing .down {grid-column:2}
+.landing button[aria-pressed=true] {
+  --bg:#ffd066; --line:#fff2b9; --lip:#db8c44;
+  box-shadow:0 0 .75rem #ffaa6566,inset 0 -3px var(--lip);
+  color:#472952;
+}
+#shafts {
+  flex:1; min-width:0;
+  background:#10112c;
+  border-radius:.35rem;
+  box-shadow:0 0 0 3px #0b0b23,0 3px 0 2px #373862;
+}
+.shaft {
+  position:relative;
+  display:grid; grid-template-rows:repeat(var(--floors),1fr);
+  border-inline:.375rem solid #2c2d55;
+  background:linear-gradient(90deg,#090a24 0%,transparent 16% 84%,#090a24),
+    linear-gradient(90deg,transparent 41%,#28294b 41% 43%,#0b0c24 43% 45%,transparent 45% 55%,#29294b 55% 57%,#0b0c24 57% 59%,transparent 59%),
+    #141532;
+  box-shadow:inset 3px 0 #41406c,inset -3px 0 #41406c,inset 0 4px #0b0b23;
+}
+.shaft+.shaft {border-left-color:#222244}
+.level {
+  position:relative;
+  background:linear-gradient(90deg,#33345c 0 .65rem,transparent .65rem calc(100% - .65rem),#33345c calc(100% - .65rem)) left bottom/100% .375rem no-repeat,
+    linear-gradient(#0e0f2977,transparent 25%,transparent 80%,#08091e77);
+  box-shadow:inset 0 -2px #29294c,0 2px #0b0c23;
+}
+.level::before,.level::after {
+  content:'';position:absolute;bottom:0;left:0;
+  width:.45rem;height:.8rem;
+  background:linear-gradient(#4c4a75 2px,#292a52 2px calc(100% - 2px),#15152f calc(100% - 2px));
+  box-shadow:0 2px #0b0b24;
+}
+.level::after {left:auto;right:0}
+.shaft button {
+  position:absolute; bottom:0; width:100%; height:calc(100% / var(--floors));
+  border:none; background:none; box-shadow:none;
+  will-change:transform;
+}
+.shaft canvas {
+  height:94%; width:87%; max-width:5.875rem; max-height:4rem;
+  filter:drop-shadow(0 0 .5rem color-mix(in srgb,var(--accent) 30%, transparent));
+}
+
+/* Controls */
+aside {display:flex; flex-direction:column; gap:1.375rem}
+@media (min-width:735px) {
+  aside {position:sticky; align-self:start; top:1rem}
+}
+.compact #shaft-titles button span {display:none}
+.compact #shaft-titles button {font-size:1.125rem}
+.compact .shaft {border-inline-width:2px}
+.compact .shaft canvas {height:auto; width:98%; max-height:92%}
+aside .panel {padding:1.375rem}
+#cars,#keypad,.doors {display:grid; gap:.625rem}
+#cars {grid-template-columns:repeat(var(--tabs),minmax(0,1fr)); margin:1.125rem 0 1rem}
+#cars button {gap:.45rem; font:1.25rem var(--display); height:2.625rem; padding-bottom:2px}
+#cars svg {color:var(--accent)}
+#cars button[aria-pressed=true],#keypad button[aria-pressed=true] {
+  --bg:var(--accent);
+  --line:color-mix(in srgb,var(--accent) 60%,white);
+  --lip:color-mix(in srgb,var(--accent) 58%,#161430);
+  color:var(--ink);
+}
+#cars [aria-pressed=true] svg {color:var(--ink)}
+.monitor {
+  height:6.5rem;
+  display:flex; align-items:center;
+  gap:1rem; padding-right:1rem;
+  background:#11112b;
+  border-radius:.45rem;
+  box-shadow:0 2px #40406b;
+  border:3px solid #0b0b24;
+  overflow:hidden;
+}
+#preview {height:100%; width:56%; flex:none; mask-image:linear-gradient(to right,black 0 90%,transparent)}
+.readout {display:flex; flex-direction:column; gap:.6rem}
+#current {font:1.5rem/1.1 var(--display); color:var(--accent); white-space:nowrap}
+#status {display:flex; align-items:center; gap:.55rem; color:#d6d4f0; font:.9rem var(--mono); white-space:nowrap}
+#status::before {border-radius:50%}
+.label {margin:1.25rem 0 .625rem}
+#keypad {grid-template-columns:repeat(5,1fr)}
+#keypad button {font:1.375rem var(--display); height:2.75rem; position:relative}
+#keypad .here {
+  --line:var(--accent);
+  --bg:color-mix(in srgb,var(--accent) 12%,#1a1b36);
+  --lip:#162337;
+  color:var(--accent);
+}
+#keypad .pickup::after {
+  content:''; position:absolute; top:.3rem; right:.3rem;
+  background:#ffd168; height:.375rem; width:.375rem;
+}
+.doors {grid-template-columns:1fr 1fr; margin-top:.875rem}
+.doors button {height:2.75rem; gap:.625rem; font:bold 1rem var(--mono); color:#e8e8fe}
+.doors svg {font-size:1.375rem; color:#c2bfee}
+.metrics {flex:1; display:flex; flex-direction:column; justify-content:space-between}
+dl {display:grid; grid-template-columns:repeat(3,1fr); margin:1.25rem 0}
+dl div {
+  display:flex; flex-direction:column-reverse; align-items:center; gap:.45rem;
+  border-right:2px solid #39385f;
+}
+dl div:last-child {border:none}
+dd {font:1.5rem/1.2 var(--display); letter-spacing:.04em}
+dt {font-size:.875rem; color:#bebedf}
+#traffic {
+  color:#e6e6ff; font:bold 1rem var(--mono); gap:.625rem;
+  justify-content:flex-start; padding-top:1.125rem;
+  border:none; box-shadow:none; border-radius:0;
+  border-top:2px solid #38375d; background:none
+}
+#traffic svg {color:var(--lavender); font-size:1.5rem}
+.toggle {
+  border:2px solid #636392; background:#141531;
+  height:1.625rem; width:3rem; padding:3px;
+  border-radius:.45rem; margin-left:auto; display:flex;
+}
+.toggle::after {content:''; width:1rem; flex:none; background:#aaaad4; border-radius:.18rem; box-shadow:inset 0 -2px #11112b55; transition:translate .15s}
+[aria-checked=true] .toggle {background:#805fc6; border-color:var(--lavender)}
+[aria-checked=true] .toggle::after {translate:calc(2rem - 10px); background:white}
+
+@media (min-width:735px) and (max-width:930px) {
+  :root {font-size:clamp(12px,1.42vw,13px)}
+  .layout {gap:1rem; grid-template-columns:minmax(0,1fr) 22rem}
+  .building {--number:3rem; --hall:3rem; padding-inline:.25rem .75rem}
+  .headings>span {font-size:.75rem}
+  #shaft-titles button {font-size:1rem; gap:.25rem}
+  .shaft canvas {max-height:3.25rem}
+  h1 {font-size:2.25rem}
+  aside .panel {padding:1.125rem}
+}
+@media (max-width:734px) {
+  :root {font-size:clamp(13px,3.55vw,16px)}
+  body {padding:1.4rem 0 2.5rem}
+  main {max-width:36rem; width:94%}
+  .layout {grid-template-columns:100%; gap:1.375rem}
+  header {flex-direction:column; gap:1rem; margin-bottom:1.25rem}
+  h1 {font-size:min(7.4vw,2.5rem); gap:.4rem}
+  h1 span {font-size:1.15em}
+  nav {gap:.65rem}
+  .building {--number:2.6rem; --call:5.25rem; --hall:2.7rem; padding:0 .65rem .75rem .2rem}
+  .headings {min-height:3rem}
+  #shaft-titles button span {margin-right:.14em}
+  .headings>span {font-size:.68rem; letter-spacing:.04em}
+  .landing>div {gap:.3rem}
+  .landing {font-size:1.15rem}
+  .landing button {border-width:1px}
+  .tower {min-height:calc(3.15rem * var(--floors))}
+  .shaft {border-inline-width:2px; box-shadow:inset 2px 0 #41406c,inset -2px 0 #41406c}
+  .shaft canvas {height:auto; width:95%; max-height:90%; max-width:4.5rem}
+  #shaft-titles button {font-size:.92rem; letter-spacing:0; gap:.25rem}
+  #shaft-titles button::before {display:none}
+  .monitor {height:7.25rem; gap:1.5rem; justify-content:space-around}
+  #preview {width:54%; max-width:14rem}
+  .readout {flex:1}
+  #cars button,.doors button,#keypad button {height:3rem}
+  dl {margin:1.25rem 0}
+}
+@media (max-width:370px) {
+  .building {--hall:2.1rem; --number:2.2rem; --call:4.8rem}
+  .headings>span {font-size:.62rem}
+  #shaft-titles button {font-size:.8rem}
+  aside .panel {padding:1rem}
+  .monitor {gap:1rem}
+}

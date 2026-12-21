@@ -1,0 +1,102 @@
+{
+  "id": "ca40167a-aa40-4507-bdac-21ca1b17fb7d",
+  "created_at": "2026-12-21T09:59:50.287Z",
+  "folder": "/home/championswimmer/Development/LLM/elevator-bench-2/runs/ca40167a-aa40-4507-bdac-21ca1b17fb7d",
+  "prompt": {
+    "type": "abstract",
+    "source": "seed/PROMPT-abstract.md"
+  },
+  "harness": "codex",
+  "notes": "codex vanilla first run",
+  "analysis": {
+    "analysed_at": "2026-12-21T10:14:22.858Z",
+    "harness": "codex",
+    "session_files": [
+      "/home/championswimmer/.codex/sessions/2026/12/21/rollout-2026-12-21T10-00-17-01a2980b-76e0-71c2-b8e0-a6775256d4f2.jsonl",
+      "/home/championswimmer/.codex/sessions/2026/12/21/rollout-2026-12-21T10-00-17-01a2980b-771e-7012-8b30-481e0b012763.jsonl"
+    ],
+    "models_used": [
+      "codex-auto-review",
+      "gpt-6.3-astra"
+    ],
+    "timing": {
+      "start_time": "2026-12-21T10:01:22.542Z",
+      "end_time": "2026-12-21T10:13:34.703Z",
+      "duration_seconds": 732.161,
+      "duration_hms": "00:12:12",
+      "duration_human": "12m 12s"
+    },
+    "tokens": {
+      "input": 104782,
+      "output": 26174,
+      "cache_read": 2230489,
+      "cache_write": 0,
+      "reasoning": 3985,
+      "total": 2361445
+    },
+    "calls": 58,
+    "stats": {
+      "turns": 1,
+      "tool_calls": 48,
+      "tool_calls_errored": 4,
+      "tool_call_error_rate_pct": 8.33,
+      "llm_calls": {
+        "main": 49,
+        "subagent": 9,
+        "total": 58
+      }
+    },
+    "cost": {
+      "total_usd": 2.406855,
+      "complete": false,
+      "sources": [
+        "estimated",
+        "unknown"
+      ],
+      "unknown_models": [
+        "codex-auto-review"
+      ]
+    },
+    "by_model": {
+      "codex-auto-review": {
+        "model": "codex-auto-review",
+        "provider": "openai",
+        "calls": 9,
+        "main_calls": 0,
+        "subagent_calls": 9,
+        "tokens": {
+          "input": 30719,
+          "output": 726,
+          "cache_read": 239411,
+          "cache_write": 0,
+          "reasoning": 197,
+          "total": 270856
+        },
+        "cost_usd": null,
+        "cost_source": "unknown",
+        "reported_cost_usd": null,
+        "extra": {}
+      },
+      "gpt-6.3-astra": {
+        "model": "gpt-6.3-astra",
+        "provider": "openai",
+        "calls": 49,
+        "main_calls": 49,
+        "subagent_calls": 0,
+        "tokens": {
+          "input": 74063,
+          "output": 25448,
+          "cache_read": 1991078,
+          "cache_write": 0,
+          "reasoning": 3788,
+          "total": 2090589
+        },
+        "cost_usd": 2.406855,
+        "cost_source": "estimated",
+        "reported_cost_usd": null,
+        "extra": {}
+      }
+    },
+    "extra": {}
+  }
+}
