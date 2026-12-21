@@ -68,20 +68,37 @@ Each run directory stores its metadata and analysis output in `runs/<uuid>/data.
 ```json
 {
   "id": "<uuid>",
-  "created_at": "2026-01-01T00:00:00Z",
-  "prompt_type": "specific",
-  "prompt_file": "PROMPT-specific.md",
+  "created_at": "2026-01-01T00:00:00.000Z",
+  "folder": "/abs/path/to/runs/<uuid>",
+  "prompt": {
+    "type": "specific",
+    "source": "seed/PROMPT-specific.md"
+  },
   "harness": "claude-code",
   "notes": "",
-  "workdir": "/abs/path/to/runs/<uuid>",
   "analysis": {
-    "analysed_at": "2026-01-01T00:10:00Z",
+    "analysed_at": "2026-01-01T00:10:00.000Z",
     "harness": "claude-code",
     "session_files": [],
-    "models": [],
-    "duration_seconds": 0,
-    "turns": 0,
-    "tool_calls": 0,
+    "models_used": [],
+    "timing": {
+      "start_time": "2026-01-01T00:00:00.000Z",
+      "end_time": "2026-01-01T00:05:30.000Z",
+      "duration_seconds": 330.0,
+      "duration_hms": "00:05:30",
+      "duration_human": "5m 30s"
+    },
+    "stats": {
+      "turns": 3,
+      "tool_calls": 42,
+      "tool_calls_errored": 2,
+      "tool_call_error_rate_pct": 4.76,
+      "llm_calls": {
+        "main": 19,
+        "subagent": 37,
+        "total": 56
+      }
+    },
     "tokens": {
       "input": 0,
       "output": 0,
@@ -90,7 +107,28 @@ Each run directory stores its metadata and analysis output in `runs/<uuid>/data.
       "reasoning": 0,
       "total": 0
     },
-    "cost_usd": 0.0
+    "calls": 56,
+    "cost": {
+      "total_usd": 0.0,
+      "complete": true,
+      "sources": ["estimated"],
+      "unknown_models": []
+    },
+    "by_model": {
+      "claude-sonnet-4-5": {
+        "model": "claude-sonnet-4-5",
+        "provider": null,
+        "calls": 56,
+        "main_calls": 19,
+        "subagent_calls": 37,
+        "tokens": { "input": 0, "output": 0, "cache_read": 0, "cache_write": 0, "reasoning": 0, "total": 0 },
+        "cost_usd": 0.0,
+        "cost_source": "estimated",
+        "reported_cost_usd": null,
+        "extra": {}
+      }
+    },
+    "extra": {}
   }
 }
 ```

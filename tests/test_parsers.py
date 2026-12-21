@@ -108,6 +108,20 @@ class TestClaudeCodeParser(unittest.TestCase):
                         "type": "user",
                         "cwd": str(target_dir.resolve()),
                         "timestamp": "2026-12-21T01:00:00.000Z",
+                        "message": {"content": "Build an elevator simulator"},
+                    },
+                    {
+                        "type": "user",
+                        "isMeta": True,
+                        "cwd": str(target_dir.resolve()),
+                        "timestamp": "2026-12-21T01:00:01.000Z",
+                        "message": {"content": "<local-command-caveat>ignore</local-command-caveat>"},
+                    },
+                    {
+                        "type": "user",
+                        "cwd": str(target_dir.resolve()),
+                        "timestamp": "2026-12-21T01:00:02.000Z",
+                        "message": {"content": "<task-notification>sub done</task-notification>"},
                     },
                     # Streaming duplicate chunk 1 (lower output_tokens)
                     {
@@ -117,6 +131,7 @@ class TestClaudeCodeParser(unittest.TestCase):
                         "message": {
                             "id": "msg_1",
                             "model": "claude-opus-4-6",
+                            "content": [{"type": "tool_use", "id": "tu_1", "name": "Read"}],
                             "usage": {
                                 "input_tokens": 100,
                                 "output_tokens": 20,
@@ -125,7 +140,7 @@ class TestClaudeCodeParser(unittest.TestCase):
                             },
                         },
                     },
-                    # Streaming duplicate chunk 2 (higher output_tokens — wins)
+                    # Streaming duplicate chunk 2 (higher output_tokens — wins; duplicate tu_1 deduped)
                     {
                         "type": "assistant",
                         "cwd": str(target_dir.resolve()),
@@ -133,6 +148,7 @@ class TestClaudeCodeParser(unittest.TestCase):
                         "message": {
                             "id": "msg_1",
                             "model": "claude-opus-4-6",
+                            "content": [{"type": "tool_use", "id": "tu_1", "name": "Read"}],
                             "usage": {
                                 "input_tokens": 100,
                                 "output_tokens": 80,
@@ -140,6 +156,16 @@ class TestClaudeCodeParser(unittest.TestCase):
                                 "cache_creation_input_tokens": 200,
                                 "output_tokens_details": {"thinking_tokens": 30},
                             },
+                        },
+                    },
+                    {
+                        "type": "user",
+                        "cwd": str(target_dir.resolve()),
+                        "timestamp": "2026-12-21T01:00:12.000Z",
+                        "message": {
+                            "content": [
+                                {"type": "tool_result", "tool_use_id": "tu_1", "is_error": True}
+                            ]
                         },
                     },
                     # Synthetic record should be ignored
@@ -160,12 +186,19 @@ class TestClaudeCodeParser(unittest.TestCase):
                 sub_log,
                 [
                     {
+                        "type": "user",
+                        "agentId": "agent-1",
+                        "timestamp": "2026-12-21T01:00:55.000Z",
+                        "message": {"content": "Subagent task prompt"},
+                    },
+                    {
                         "type": "assistant",
                         "agentId": "agent-1",
                         "timestamp": "2026-12-21T01:01:00.000Z",
                         "message": {
                             "id": "msg_sub_1",
                             "model": "claude-sonnet-4-5",
+                            "content": [{"type": "tool_use", "id": "tu_2", "name": "Write"}],
                             "usage": {
                                 "input_tokens": 50,
                                 "output_tokens": 40,
@@ -173,7 +206,17 @@ class TestClaudeCodeParser(unittest.TestCase):
                                 "cache_creation_input_tokens": 100,
                             },
                         },
-                    }
+                    },
+                    {
+                        "type": "user",
+                        "agentId": "agent-1",
+                        "timestamp": "2026-12-21T01:01:00.000Z",
+                        "message": {
+                            "content": [
+                                {"type": "tool_result", "tool_use_id": "tu_2", "is_error": False}
+                            ]
+                        },
+                    },
                 ],
             )
 
@@ -183,6 +226,8 @@ class TestClaudeCodeParser(unittest.TestCase):
             self.assertEqual(set(res.by_model.keys()), {"claude-opus-4-6", "claude-sonnet-4-5"})
             opus = res.by_model["claude-opus-4-6"]
             self.assertEqual(opus.calls, 1)
+            self.assertEqual(opus.main_calls, 1)
+            self.assertEqual(opus.subagent_calls, 0)
             self.assertEqual(opus.tokens.input, 100)
             self.assertEqual(opus.tokens.output, 80)
             self.assertEqual(opus.tokens.cache_read, 500)
@@ -190,7 +235,16 @@ class TestClaudeCodeParser(unittest.TestCase):
             self.assertEqual(opus.tokens.reasoning, 30)
             sonnet = res.by_model["claude-sonnet-4-5"]
             self.assertEqual(sonnet.calls, 1)
+            self.assertEqual(sonnet.main_calls, 0)
+            self.assertEqual(sonnet.subagent_calls, 1)
             self.assertEqual(sonnet.tokens.input, 50)
+            self.assertEqual(res.stats.turns, 1)
+            self.assertEqual(res.stats.tool_calls, 2)
+            self.assertEqual(res.stats.tool_calls_errored, 1)
+            self.assertEqual(res.stats.tool_call_error_rate_pct, 50.0)
+            self.assertEqual(res.stats.llm_calls_main, 1)
+            self.assertEqual(res.stats.llm_calls_subagent, 1)
+            self.assertEqual(res.stats.llm_calls_total, 2)
             self.assertEqual(res.start_time, "2026-12-21T01:00:00.000Z")
             self.assertEqual(res.end_time, "2026-12-21T01:01:00.000Z")
 
@@ -211,6 +265,39 @@ class TestCodexParser(unittest.TestCase):
                         "type": "session_meta",
                         "timestamp": "2026-12-21T02:00:00Z",
                         "payload": {"id": "s1", "cwd": str(target_dir.resolve())},
+                    },
+                    {
+                        "type": "turn_context",
+                        "timestamp": "2026-12-21T02:00:01Z",
+                        "payload": {"cwd": str(target_dir.resolve()), "turn_id": "t1", "model": "gpt-5.3-codex"},
+                    },
+                    {
+                        "type": "response_item",
+                        "timestamp": "2026-12-21T02:00:02Z",
+                        "payload": {"type": "function_call", "call_id": "c1", "name": "shell"},
+                    },
+                    {
+                        "type": "response_item",
+                        "timestamp": "2026-12-21T02:00:03Z",
+                        "payload": {
+                            "type": "function_call_output",
+                            "call_id": "c1",
+                            "output": '[{"type":"input_text","text":"{\\"exit_code\\":1,\\"output\\":\\"boom\\"}"}]',
+                        },
+                    },
+                    {
+                        "type": "response_item",
+                        "timestamp": "2026-12-21T02:00:04Z",
+                        "payload": {"type": "custom_tool_call", "call_id": "c2", "name": "shell"},
+                    },
+                    {
+                        "type": "response_item",
+                        "timestamp": "2026-12-21T02:00:05Z",
+                        "payload": {
+                            "type": "custom_tool_call_output",
+                            "call_id": "c2",
+                            "output": [{"type": "input_text", "text": '{"exit_code":0,"output":"ok"}'}],
+                        },
                     },
                     {
                         "type": "token_usage_record",
@@ -253,7 +340,12 @@ class TestCodexParser(unittest.TestCase):
                     {
                         "type": "session_meta",
                         "timestamp": "2026-12-21T02:01:00Z",
-                        "payload": {"id": "s2", "cwd": str(target_dir.resolve())},
+                        "payload": {
+                            "id": "s2",
+                            "cwd": str(target_dir.resolve()),
+                            "parent_thread_id": "s1",
+                            "source": {"subagent": {"thread_spawn": {"parent_thread_id": "s1"}}},
+                        },
                     },
                     {
                         "type": "turn_context",
@@ -311,6 +403,8 @@ class TestCodexParser(unittest.TestCase):
 
             m_new = res.by_model["gpt-5.3-codex"]
             self.assertEqual(m_new.calls, 1)
+            self.assertEqual(m_new.main_calls, 1)
+            self.assertEqual(m_new.subagent_calls, 0)
             self.assertEqual(m_new.tokens.input, 400)  # 1000 - 600
             self.assertEqual(m_new.tokens.cache_read, 600)
             self.assertEqual(m_new.tokens.cache_write, 50)
@@ -319,9 +413,18 @@ class TestCodexParser(unittest.TestCase):
 
             m_leg = res.by_model["gpt-5.2-codex"]
             self.assertEqual(m_leg.calls, 2)
+            self.assertEqual(m_leg.main_calls, 0)
+            self.assertEqual(m_leg.subagent_calls, 2)
             self.assertEqual(m_leg.tokens.input, 500)  # (1200 - 700)
             self.assertEqual(m_leg.tokens.cache_read, 700)
             self.assertEqual(m_leg.tokens.output, 150)
+
+            self.assertEqual(res.stats.turns, 1)
+            self.assertEqual(res.stats.tool_calls, 2)
+            self.assertEqual(res.stats.tool_calls_errored, 1)
+            self.assertEqual(res.stats.tool_call_error_rate_pct, 50.0)
+            self.assertEqual(res.stats.llm_calls_main, 1)
+            self.assertEqual(res.stats.llm_calls_subagent, 2)
 
 
 class TestPiAgentParser(unittest.TestCase):
@@ -344,11 +447,20 @@ class TestPiAgentParser(unittest.TestCase):
                     },
                     {
                         "type": "message",
+                        "timestamp": "2026-12-21T03:00:05Z",
+                        "message": {"role": "user", "content": "Go"},
+                    },
+                    {
+                        "type": "message",
                         "timestamp": "2026-12-21T03:00:10Z",
                         "message": {
                             "role": "assistant",
                             "model": "gpt-5.4",
                             "provider": "openai-codex",
+                            "content": [
+                                {"type": "toolCall", "id": "tc1"},
+                                {"type": "toolCall", "id": "tc2"},
+                            ],
                             "usage": {
                                 "input": 393,
                                 "output": 56,
@@ -358,6 +470,16 @@ class TestPiAgentParser(unittest.TestCase):
                                 "cost": {"total": 0.0023575},
                             },
                         },
+                    },
+                    {
+                        "type": "message",
+                        "timestamp": "2026-12-21T03:00:12Z",
+                        "message": {"role": "toolResult", "toolCallId": "tc1", "isError": False},
+                    },
+                    {
+                        "type": "message",
+                        "timestamp": "2026-12-21T03:00:13Z",
+                        "message": {"role": "toolResult", "toolCallId": "tc2", "isError": True},
                     },
                     {
                         "type": "usage",
@@ -386,6 +508,12 @@ class TestPiAgentParser(unittest.TestCase):
             self.assertAlmostEqual(res.by_model["gpt-5.4"].cost_usd, 0.0023575, places=7)
             self.assertEqual(res.by_model["gpt-5.4"].cost_source, "reported")
             self.assertAlmostEqual(res.by_model["openai/gpt-oss-120b"].cost_usd, 0.00025715, places=8)
+            self.assertEqual(res.stats.turns, 1)
+            self.assertEqual(res.stats.tool_calls, 2)
+            self.assertEqual(res.stats.tool_calls_errored, 1)
+            self.assertEqual(res.stats.tool_call_error_rate_pct, 50.0)
+            self.assertEqual(res.stats.llm_calls_main, 1)
+            self.assertEqual(res.stats.llm_calls_subagent, 1)
 
 
 class TestCopilotCliParser(unittest.TestCase):
@@ -408,6 +536,31 @@ class TestCopilotCliParser(unittest.TestCase):
                         },
                     },
                     {
+                        "type": "user.message",
+                        "timestamp": "2026-12-21T04:00:01Z",
+                        "data": {"content": "Build it"},
+                    },
+                    {
+                        "type": "tool.execution_start",
+                        "timestamp": "2026-12-21T04:00:05Z",
+                        "data": {"toolCallId": "cp_tc1"},
+                    },
+                    {
+                        "type": "tool.execution_complete",
+                        "timestamp": "2026-12-21T04:00:06Z",
+                        "data": {"toolCallId": "cp_tc1", "success": False, "error": {"message": "nope"}},
+                    },
+                    {
+                        "type": "tool.execution_start",
+                        "timestamp": "2026-12-21T04:00:07Z",
+                        "data": {"toolCallId": "cp_tc2"},
+                    },
+                    {
+                        "type": "tool.execution_complete",
+                        "timestamp": "2026-12-21T04:00:08Z",
+                        "data": {"toolCallId": "cp_tc2", "success": True},
+                    },
+                    {
                         "type": "session.usage_record",
                         "timestamp": "2026-12-21T04:00:10Z",
                         "data": {
@@ -415,6 +568,8 @@ class TestCopilotCliParser(unittest.TestCase):
                                 "accounting": {"usageId": "u1"},
                                 "model": "claude-sonnet-4-5",
                                 "provider": {"id": "copilot"},
+                                "interactionType": "conversation-subagent",
+                                "initiator": "sub-agent",
                                 "cost": 1.0,
                                 "inputTokens": 22828,
                                 "outputTokens": 137,
@@ -484,12 +639,22 @@ class TestCopilotCliParser(unittest.TestCase):
             self.assertEqual(s1.tokens.cache_read, 22016)
             self.assertFalse(s1.has_reported_cost)
             self.assertEqual(s1.extra.get("premium_requests"), 1.0)
+            self.assertEqual(s1.main_calls, 0)
+            self.assertEqual(s1.subagent_calls, 1)
 
             s2 = res.by_model["gpt-5.4"]
             self.assertEqual(s2.calls, 3)
+            self.assertEqual(s2.main_calls, 3)
+            self.assertEqual(s2.subagent_calls, 0)
             self.assertEqual(s2.tokens.input, 1000)  # 5000 - 4000
             self.assertEqual(s2.extra.get("premium_requests"), 2.0)
             self.assertEqual(res.extra.get("premium_requests"), 3.0)
+            self.assertEqual(res.stats.turns, 1)
+            self.assertEqual(res.stats.tool_calls, 2)
+            self.assertEqual(res.stats.tool_calls_errored, 1)
+            self.assertEqual(res.stats.tool_call_error_rate_pct, 50.0)
+            self.assertEqual(res.stats.llm_calls_main, 3)
+            self.assertEqual(res.stats.llm_calls_subagent, 1)
 
 
 class TestOpenCodeParser(unittest.TestCase):
@@ -507,12 +672,31 @@ class TestOpenCodeParser(unittest.TestCase):
                 "CREATE TABLE message (id TEXT PRIMARY KEY, session_id TEXT, time_created INTEGER, data TEXT)"
             )
             con.execute(
+                "CREATE TABLE part (id TEXT PRIMARY KEY, message_id TEXT, session_id TEXT, data TEXT)"
+            )
+            con.execute(
                 "INSERT INTO session VALUES (?, ?, ?, ?, ?)",
                 ("ses_root", None, str(target_dir.resolve()), 1771370000000, 1771370100000),
             )
             con.execute(
                 "INSERT INTO session VALUES (?, ?, ?, ?, ?)",
                 ("ses_child", "ses_root", "/other/dir", 1771370020000, 1771370080000),
+            )
+            con.execute(
+                "INSERT INTO message VALUES (?, ?, ?, ?)",
+                ("m_u1", "ses_root", 1771370005000, json.dumps({"role": "user"})),
+            )
+            con.execute(
+                "INSERT INTO message VALUES (?, ?, ?, ?)",
+                ("m_u_child", "ses_child", 1771370021000, json.dumps({"role": "user"})),
+            )
+            con.execute(
+                "INSERT INTO part VALUES (?, ?, ?, ?)",
+                ("p1", "m1", "ses_root", json.dumps({"type": "tool", "state": {"status": "completed"}})),
+            )
+            con.execute(
+                "INSERT INTO part VALUES (?, ?, ?, ?)",
+                ("p2", "m2", "ses_child", json.dumps({"type": "tool", "state": {"status": "error"}})),
             )
             con.execute(
                 "INSERT INTO message VALUES (?, ?, ?, ?)",
@@ -572,6 +756,12 @@ class TestOpenCodeParser(unittest.TestCase):
             self.assertEqual(res.by_model["gpt-5.2-codex"].tokens.cache_write, 50)
             self.assertTrue(res.by_model["claude-haiku-4-5"].has_reported_cost)
             self.assertAlmostEqual(res.by_model["claude-haiku-4-5"].reported_cost_usd, 0.012)
+            self.assertEqual(res.stats.turns, 1)
+            self.assertEqual(res.stats.tool_calls, 2)
+            self.assertEqual(res.stats.tool_calls_errored, 1)
+            self.assertEqual(res.stats.tool_call_error_rate_pct, 50.0)
+            self.assertEqual(res.stats.llm_calls_main, 1)
+            self.assertEqual(res.stats.llm_calls_subagent, 1)
 
     def test_legacy_json_fallback(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -647,6 +837,12 @@ class TestAntigravityCliParser(unittest.TestCase):
                 ag_root / "brain" / "root-conv" / ".system_generated" / "logs" / "transcript.jsonl",
                 [
                     {
+                        "step_index": 0,
+                        "type": "USER_INPUT",
+                        "status": "DONE",
+                        "created_at": "2026-12-21T00:45:40Z",
+                    },
+                    {
                         "step_index": 1,
                         "type": "PLANNER_RESPONSE",
                         "model": "gemini-3.1-pro",
@@ -654,12 +850,32 @@ class TestAntigravityCliParser(unittest.TestCase):
                         "cache_read_tokens": 15001,
                         "output_tokens": 703,
                         "created_at": "2026-12-21T00:45:44Z",
-                    }
+                    },
+                    {
+                        "step_index": 2,
+                        "type": "GENERIC",
+                        "status": "DONE",
+                        "exit_code": 0,
+                        "created_at": "2026-12-21T00:45:46Z",
+                    },
+                    {
+                        "step_index": 3,
+                        "type": "GENERIC",
+                        "status": "DONE",
+                        "exit_code": 2,
+                        "created_at": "2026-12-21T00:45:48Z",
+                    },
                 ],
             )
             _write_jsonl(
                 ag_root / "brain" / "child-conv" / ".system_generated" / "logs" / "transcript.jsonl",
                 [
+                    {
+                        "step_index": 0,
+                        "type": "USER_INPUT",
+                        "status": "DONE",
+                        "created_at": "2026-12-21T00:46:00Z",
+                    },
                     {
                         "step_index": 2,
                         "type": "PLANNER_RESPONSE",
@@ -668,7 +884,13 @@ class TestAntigravityCliParser(unittest.TestCase):
                         "cache_read_tokens": 0,
                         "output_tokens": 300,
                         "created_at": "2026-12-21T00:46:10Z",
-                    }
+                    },
+                    {
+                        "step_index": 3,
+                        "type": "GENERIC",
+                        "status": "ERROR",
+                        "created_at": "2026-12-21T00:46:12Z",
+                    },
                 ],
             )
 
@@ -679,8 +901,14 @@ class TestAntigravityCliParser(unittest.TestCase):
             self.assertEqual(res.by_model["gemini-3.1-pro"].tokens.input, 3980)
             self.assertEqual(res.by_model["gemini-3.1-pro"].tokens.cache_read, 15001)
             self.assertEqual(res.by_model["gemini-3-flash"].tokens.output, 300)
-            self.assertEqual(res.start_time, "2026-12-21T00:45:44.000Z")
-            self.assertEqual(res.end_time, "2026-12-21T00:46:10.000Z")
+            self.assertEqual(res.stats.turns, 1)
+            self.assertEqual(res.stats.tool_calls, 3)
+            self.assertEqual(res.stats.tool_calls_errored, 2)
+            self.assertEqual(res.stats.tool_call_error_rate_pct, 66.67)
+            self.assertEqual(res.stats.llm_calls_main, 1)
+            self.assertEqual(res.stats.llm_calls_subagent, 1)
+            self.assertEqual(res.start_time, "2026-12-21T00:45:40.000Z")
+            self.assertEqual(res.end_time, "2026-12-21T00:46:12.000Z")
 
 
 class TestGenericParser(unittest.TestCase):
@@ -819,6 +1047,14 @@ class TestPrepareAndAnalyseFlow(unittest.TestCase):
             )
             self.assertEqual(saved["analysis"]["timing"]["duration_hms"], "00:05:30")
             self.assertGreater(saved["analysis"]["cost"]["total_usd"], 0)
+            stats = saved["analysis"]["stats"]
+            self.assertIn("turns", stats)
+            self.assertIn("tool_calls", stats)
+            self.assertIn("tool_calls_errored", stats)
+            self.assertIn("tool_call_error_rate_pct", stats)
+            self.assertEqual(stats["llm_calls"]["total"], 2)
+            self.assertEqual(stats["llm_calls"]["main"], 2)
+            self.assertEqual(stats["llm_calls"]["subagent"], 0)
 
 
 class TestGeminiPricingSync(unittest.TestCase):

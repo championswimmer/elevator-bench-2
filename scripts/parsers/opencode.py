@@ -13,6 +13,7 @@ from urllib.parse import quote
 from . import (
     ModelUsage,
     SessionAnalysis,
+    SessionStats,
     TokenUsage,
     build_target_set,
     format_iso_utc,
@@ -83,13 +84,29 @@ def _expand_descendants(
     return matched
 
 
+def _ingest_part(data: dict[str, Any], stats: SessionStats) -> None:
+    if data.get("type") != "tool":
+        return
+    stats.tool_calls += 1
+    state = data.get("state")
+    if isinstance(state, dict) and state.get("status") == "error":
+        stats.tool_calls_errored += 1
+
+
 def _ingest_message(
     data: dict[str, Any],
     by_model: dict[str, ModelUsage],
     bounds: list[Optional[datetime]],
+    stats: SessionStats,
+    is_main: bool,
     fallback_ts: Any = None,
 ) -> None:
-    if data.get("role") != "assistant":
+    role = data.get("role")
+    if role == "user":
+        if is_main:
+            stats.turns += 1
+        return
+    if role != "assistant":
         return
 
     time_info = data.get("time")
@@ -112,6 +129,12 @@ def _ingest_message(
 
     entry = _get_or_create_model(by_model, model, provider)
     entry.calls += 1
+    if is_main:
+        entry.main_calls += 1
+        stats.llm_calls_main += 1
+    else:
+        entry.subagent_calls += 1
+        stats.llm_calls_subagent += 1
     # OpenCode tokens.input is already uncached input tokens.
     entry.tokens.input += safe_int(tokens.get("input"))
     entry.tokens.output += safe_int(tokens.get("output"))
@@ -155,6 +178,7 @@ def _parse_sqlite(
 
         all_ids: set[str] = set()
         root_ids: set[str] = set()
+        parent_by_id: dict[str, Optional[str]] = {}
         children_by_parent: dict[str, set[str]] = {}
         session_times: dict[str, tuple[Any, Any]] = {}
 
@@ -162,10 +186,12 @@ def _parse_sqlite(
             if not sid:
                 continue
             sid_str = str(sid)
+            parent_str = str(parent_id) if parent_id else None
             all_ids.add(sid_str)
+            parent_by_id[sid_str] = parent_str
             session_times[sid_str] = (time_created, time_updated)
-            if parent_id:
-                children_by_parent.setdefault(str(parent_id), set()).add(sid_str)
+            if parent_str:
+                children_by_parent.setdefault(parent_str, set()).add(sid_str)
             if targets and paths_match(directory, targets):
                 root_ids.add(sid_str)
 
@@ -176,7 +202,14 @@ def _parse_sqlite(
         else:
             return None
 
+        root_session_ids = {
+            sid
+            for sid in matched_ids
+            if not parent_by_id.get(sid) or parent_by_id[sid] not in matched_ids
+        }
+
         by_model: dict[str, ModelUsage] = {}
+        stats = SessionStats()
         bounds: list[Optional[datetime]] = [None, None]
 
         for sid in matched_ids:
@@ -190,10 +223,10 @@ def _parse_sqlite(
             chunk = sorted_ids[i : i + chunk_size]
             placeholders = ",".join("?" for _ in chunk)
             cur.execute(
-                f"SELECT time_created, data FROM message WHERE session_id IN ({placeholders})",
+                f"SELECT session_id, time_created, data FROM message WHERE session_id IN ({placeholders})",
                 chunk,
             )
-            for msg_time_created, raw_data in cur.fetchall():
+            for msg_sid, msg_time_created, raw_data in cur.fetchall():
                 if not raw_data:
                     continue
                 try:
@@ -201,7 +234,33 @@ def _parse_sqlite(
                 except json.JSONDecodeError:
                     continue
                 if isinstance(data, dict):
-                    _ingest_message(data, by_model, bounds, fallback_ts=msg_time_created)
+                    is_main = str(msg_sid) in root_session_ids
+                    _ingest_message(
+                        data,
+                        by_model,
+                        bounds,
+                        stats,
+                        is_main=is_main,
+                        fallback_ts=msg_time_created,
+                    )
+
+        if "part" in tables:
+            for i in range(0, len(sorted_ids), chunk_size):
+                chunk = sorted_ids[i : i + chunk_size]
+                placeholders = ",".join("?" for _ in chunk)
+                cur.execute(
+                    f"SELECT data FROM part WHERE session_id IN ({placeholders})",
+                    chunk,
+                )
+                for (raw_part,) in cur.fetchall():
+                    if not raw_part:
+                        continue
+                    try:
+                        part_data = json.loads(raw_part) if isinstance(raw_part, str) else raw_part
+                    except json.JSONDecodeError:
+                        continue
+                    if isinstance(part_data, dict):
+                        _ingest_part(part_data, stats)
 
         abs_db = os.path.abspath(db_path)
         return SessionAnalysis(
@@ -210,6 +269,7 @@ def _parse_sqlite(
             by_model=by_model,
             start_time=format_iso_utc(bounds[0]),
             end_time=format_iso_utc(bounds[1]),
+            stats=stats,
             extra={"session_ids": sorted_ids, "db_path": abs_db},
         )
     finally:
@@ -234,6 +294,7 @@ def _parse_legacy_storage(
 
     all_ids: set[str] = set()
     root_ids: set[str] = set()
+    parent_by_id: dict[str, Optional[str]] = {}
     children_by_parent: dict[str, set[str]] = {}
     session_meta: dict[str, dict[str, Any]] = {}
 
@@ -253,8 +314,10 @@ def _parse_legacy_storage(
         session_meta[sid_str] = meta
 
         parent_id = meta.get("parentID") or meta.get("parent_id")
-        if parent_id:
-            children_by_parent.setdefault(str(parent_id), set()).add(sid_str)
+        parent_str = str(parent_id) if parent_id else None
+        parent_by_id[sid_str] = parent_str
+        if parent_str:
+            children_by_parent.setdefault(parent_str, set()).add(sid_str)
         if targets and paths_match(meta.get("directory"), targets):
             root_ids.add(sid_str)
 
@@ -265,9 +328,17 @@ def _parse_legacy_storage(
     else:
         return None
 
+    root_session_ids = {
+        sid
+        for sid in matched_ids
+        if not parent_by_id.get(sid) or parent_by_id[sid] not in matched_ids
+    }
+
     by_model: dict[str, ModelUsage] = {}
+    stats = SessionStats()
     bounds: list[Optional[datetime]] = [None, None]
     collected_files: list[str] = []
+    seen_message_ids: set[str] = set()
     sorted_ids = sorted(matched_ids)
 
     for sid in sorted_ids:
@@ -279,6 +350,7 @@ def _parse_legacy_storage(
         update_time_bounds(bounds, parse_timestamp(meta.get("time_created")))
         update_time_bounds(bounds, parse_timestamp(meta.get("time_updated")))
 
+        is_main = sid in root_session_ids
         msg_dir = os.path.join(message_root, sid)
         if not os.path.isdir(msg_dir):
             continue
@@ -290,7 +362,27 @@ def _parse_legacy_storage(
             except (OSError, json.JSONDecodeError):
                 continue
             if isinstance(data, dict):
-                _ingest_message(data, by_model, bounds)
+                _ingest_message(data, by_model, bounds, stats, is_main=is_main)
+                msg_id = data.get("id")
+                if msg_id:
+                    seen_message_ids.add(str(msg_id))
+                else:
+                    seen_message_ids.add(os.path.splitext(os.path.basename(msg_path))[0])
+
+    part_root = os.path.join(storage_dir, "part")
+    if os.path.isdir(part_root):
+        for msg_id in sorted(seen_message_ids):
+            part_dir = os.path.join(part_root, msg_id)
+            if not os.path.isdir(part_dir):
+                continue
+            for part_path in sorted(glob.glob(os.path.join(part_dir, "*.json"))):
+                try:
+                    with open(part_path, "r", encoding="utf-8", errors="replace") as fh:
+                        part_data = json.load(fh)
+                except (OSError, json.JSONDecodeError):
+                    continue
+                if isinstance(part_data, dict):
+                    _ingest_part(part_data, stats)
 
     return SessionAnalysis(
         harness=HARNESS_NAME,
@@ -298,6 +390,7 @@ def _parse_legacy_storage(
         by_model=by_model,
         start_time=format_iso_utc(bounds[0]),
         end_time=format_iso_utc(bounds[1]),
+        stats=stats,
         extra={"session_ids": sorted_ids, "storage_dir": os.path.abspath(storage_dir)},
     )
 
@@ -307,12 +400,13 @@ def _parse_json_file(path: str) -> SessionAnalysis:
         payload = json.load(fh)
 
     by_model: dict[str, ModelUsage] = {}
+    stats = SessionStats()
     bounds: list[Optional[datetime]] = [None, None]
     session_ids: list[str] = []
 
     if isinstance(payload, dict):
         if payload.get("role") == "assistant" or isinstance(payload.get("tokens"), dict):
-            _ingest_message(payload, by_model, bounds)
+            _ingest_message(payload, by_model, bounds, stats, is_main=True)
         else:
             if payload.get("id"):
                 session_ids.append(str(payload["id"]))
@@ -324,11 +418,11 @@ def _parse_json_file(path: str) -> SessionAnalysis:
             if isinstance(messages, list):
                 for item in messages:
                     if isinstance(item, dict):
-                        _ingest_message(item, by_model, bounds)
+                        _ingest_message(item, by_model, bounds, stats, is_main=True)
     elif isinstance(payload, list):
         for item in payload:
             if isinstance(item, dict):
-                _ingest_message(item, by_model, bounds)
+                _ingest_message(item, by_model, bounds, stats, is_main=True)
 
     extra: dict[str, Any] = {}
     if session_ids:
@@ -340,6 +434,7 @@ def _parse_json_file(path: str) -> SessionAnalysis:
         by_model=by_model,
         start_time=format_iso_utc(bounds[0]),
         end_time=format_iso_utc(bounds[1]),
+        stats=stats,
         extra=extra,
     )
 

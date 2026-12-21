@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
@@ -11,6 +12,7 @@ from typing import Any, Optional
 from . import (
     ModelUsage,
     SessionAnalysis,
+    SessionStats,
     TokenUsage,
     build_target_set,
     finalize_analysis,
@@ -20,6 +22,64 @@ from . import (
     safe_int,
     update_time_bounds,
 )
+
+_EXIT_CODE_JSON_RE = re.compile(r'"exit_code"\s*:\s*(-?\d+)')
+_EXIT_CODE_TEXT_RE = re.compile(r'(?i)(?:exit[_ ]code\s*[:=]\s*|exited with (?:code )?)(-?\d+)')
+_ERROR_PREFIXES = ("Error:", "Tool error", "Execution error", "Command failed")
+
+
+def _check_codex_error_dict(d: dict[str, Any]) -> Optional[bool]:
+    if "exit_code" in d and isinstance(d["exit_code"], int) and not isinstance(d["exit_code"], bool):
+        return d["exit_code"] != 0
+    if d.get("is_error") is True or d.get("status") in ("error", "failed") or bool(d.get("error")):
+        return True
+    return None
+
+
+def _is_codex_tool_error(output: Any) -> bool:
+    if isinstance(output, str):
+        stripped_outer = output.strip()
+        if stripped_outer.startswith(("[", "{")):
+            try:
+                decoded = json.loads(stripped_outer)
+            except ValueError:
+                decoded = None
+            if isinstance(decoded, (list, dict)):
+                return _is_codex_tool_error(decoded)
+        text_parts = [output]
+    elif isinstance(output, dict):
+        res = _check_codex_error_dict(output)
+        return bool(res)
+    elif isinstance(output, list):
+        text_parts = [
+            item.get("text", "")
+            for item in output
+            if isinstance(item, dict) and isinstance(item.get("text"), str)
+        ]
+    else:
+        return False
+
+    for part in text_parts:
+        stripped = part.strip()
+        if stripped.startswith("{"):
+            try:
+                parsed = json.loads(stripped)
+            except ValueError:
+                parsed = None
+            if isinstance(parsed, dict):
+                res = _check_codex_error_dict(parsed)
+                if res is not None:
+                    return res
+
+    joined = "\n".join(text_parts)
+    m = _EXIT_CODE_JSON_RE.search(joined) or _EXIT_CODE_TEXT_RE.search(joined)
+    if m:
+        return int(m.group(1)) != 0
+
+    if joined.strip().startswith(_ERROR_PREFIXES):
+        return True
+
+    return False
 
 
 def _codex_roots() -> list[Path]:
@@ -114,6 +174,8 @@ def _add_usage(
     model: str,
     tok: TokenUsage,
     provider: Optional[str],
+    is_subagent: bool,
+    stats: SessionStats,
 ) -> None:
     mu = by_model.get(model)
     if mu is None:
@@ -122,6 +184,12 @@ def _add_usage(
     elif mu.provider is None and provider is not None:
         mu.provider = provider
     mu.calls += 1
+    if is_subagent:
+        mu.subagent_calls += 1
+        stats.llm_calls_subagent += 1
+    else:
+        mu.main_calls += 1
+        stats.llm_calls_main += 1
     mu.tokens.add(tok)
 
 
@@ -138,10 +206,18 @@ def parse(
 
     bounds: list[Optional[datetime]] = [None, None]
     by_model: dict[str, ModelUsage] = {}
+    stats = SessionStats()
+    tool_calls: set[str] = set()
+    tool_calls_anon = 0
+    tool_outputs: dict[str, bool] = {}
+    tool_outputs_anon = 0
 
     for sf in session_files:
         current_model: Optional[str] = None
         file_provider: Optional[str] = None
+        file_is_subagent = False
+        turn_ids: set[str] = set()
+        user_msg_count = 0
         usage_records_by_id: dict[str, tuple[str, dict[str, Any]]] = {}
         usage_records_anon: list[tuple[str, dict[str, Any]]] = []
         legacy_events: list[tuple[str, dict[str, Any]]] = []
@@ -171,10 +247,39 @@ def parse(
                         mp = payload.get("model_provider")
                         if isinstance(mp, str) and mp.strip():
                             file_provider = mp.strip()
+                        source = payload.get("source")
+                        if bool(payload.get("parent_thread_id")) or (
+                            isinstance(source, dict) and "subagent" in source
+                        ):
+                            file_is_subagent = True
                     elif rec_type == "turn_context":
                         m = payload.get("model")
                         if isinstance(m, str) and m.strip():
                             current_model = m.strip()
+                        tid = payload.get("turn_id")
+                        if isinstance(tid, str) and tid.strip():
+                            turn_ids.add(tid.strip())
+                    elif rec_type == "response_item":
+                        ptype = payload.get("type")
+                        if ptype == "message" and payload.get("role") == "user":
+                            user_msg_count += 1
+                        elif ptype in ("function_call", "custom_tool_call"):
+                            cid = payload.get("call_id")
+                            if isinstance(cid, str) and cid.strip():
+                                call_key = cid.strip()
+                            else:
+                                tool_calls_anon += 1
+                                call_key = f"__anon_call_{tool_calls_anon}"
+                            tool_calls.add(call_key)
+                        elif ptype in ("function_call_output", "custom_tool_call_output"):
+                            cid = payload.get("call_id")
+                            if isinstance(cid, str) and cid.strip():
+                                out_key = cid.strip()
+                            else:
+                                tool_outputs_anon += 1
+                                out_key = f"__anon_out_{tool_outputs_anon}"
+                            is_err = _is_codex_tool_error(payload.get("output"))
+                            tool_outputs[out_key] = tool_outputs.get(out_key, False) or is_err
                     elif rec_type == "token_usage_record":
                         usage = payload.get("usage")
                         if not isinstance(usage, dict):
@@ -190,19 +295,28 @@ def parse(
                             usage_records_by_id[resp_id.strip()] = (model, usage)
                         else:
                             usage_records_anon.append((model, usage))
-                    elif rec_type == "event_msg" and payload.get("type") == "token_count":
-                        info = payload.get("info")
-                        if isinstance(info, dict):
-                            legacy_events.append((current_model or "unknown", info))
+                    elif rec_type == "event_msg":
+                        ptype = payload.get("type")
+                        if ptype == "task_started":
+                            tid = payload.get("turn_id")
+                            if isinstance(tid, str) and tid.strip():
+                                turn_ids.add(tid.strip())
+                        elif ptype == "token_count":
+                            info = payload.get("info")
+                            if isinstance(info, dict):
+                                legacy_events.append((current_model or "unknown", info))
         except OSError:
             continue
+
+        if not file_is_subagent:
+            stats.turns += len(turn_ids) if turn_ids else user_msg_count
 
         if usage_records_by_id or usage_records_anon:
             # Newer format present: use token_usage_record exclusively for this file
             for model, usage in list(usage_records_by_id.values()) + usage_records_anon:
                 raw_in, cached, cache_write, output, reasoning = _extract_codex_tuple(usage)
                 tok = _tuple_to_token_usage(raw_in, cached, cache_write, output, reasoning)
-                _add_usage(by_model, model, tok, file_provider)
+                _add_usage(by_model, model, tok, file_provider, file_is_subagent, stats)
         else:
             # Legacy fallback: token_count events with total_token_usage deltas or last_token_usage
             prev_total: Optional[tuple[int, int, int, int, int]] = None
@@ -227,13 +341,16 @@ def parse(
                     if delta == (0, 0, 0, 0, 0):
                         continue
                     tok = _tuple_to_token_usage(*delta)
-                    _add_usage(by_model, model, tok, file_provider)
+                    _add_usage(by_model, model, tok, file_provider, file_is_subagent, stats)
                 elif isinstance(last_usage, dict):
                     raw_in, cached, cache_write, output, reasoning = _extract_codex_tuple(last_usage)
                     if (raw_in, cached, cache_write, output, reasoning) == (0, 0, 0, 0, 0):
                         continue
                     tok = _tuple_to_token_usage(raw_in, cached, cache_write, output, reasoning)
-                    _add_usage(by_model, model, tok, file_provider)
+                    _add_usage(by_model, model, tok, file_provider, file_is_subagent, stats)
+
+    stats.tool_calls = max(len(tool_calls), len(tool_outputs))
+    stats.tool_calls_errored = sum(1 for v in tool_outputs.values() if v)
 
     analysis = SessionAnalysis(
         harness="codex",
@@ -241,5 +358,6 @@ def parse(
         by_model=by_model,
         start_time=format_iso_utc(bounds[0]),
         end_time=format_iso_utc(bounds[1]),
+        stats=stats,
     )
     return finalize_analysis(analysis)

@@ -11,6 +11,7 @@ from typing import Any, Optional
 from . import (
     ModelUsage,
     SessionAnalysis,
+    SessionStats,
     TokenUsage,
     format_iso_utc,
     parse_timestamp,
@@ -21,6 +22,7 @@ from . import (
 
 HARNESS_NAME = "other"
 _MAX_DEPTH = 16
+_TOOL_EVENT_TYPES = ("tool_use", "toolCall", "tool.execution_complete", "toolResult")
 
 _INPUT_KEYS = ("input_tokens", "prompt_tokens", "input", "inputTokens")
 _OUTPUT_KEYS = ("output_tokens", "completion_tokens", "output", "outputTokens")
@@ -137,10 +139,49 @@ def _find_usage_dict(obj: dict[str, Any]) -> tuple[Optional[dict[str, Any]], Opt
     return None, None
 
 
+def _is_tool_result_message(node: dict[str, Any]) -> bool:
+    if node.get("type") in ("tool_result", "toolResult"):
+        return True
+    content = node.get("content")
+    if isinstance(content, list) and content:
+        if all(
+            isinstance(item, dict) and item.get("type") in ("tool_result", "toolResult")
+            for item in content
+        ):
+            return True
+    return False
+
+
+def _is_tool_error(node: dict[str, Any]) -> bool:
+    data = node.get("data") if isinstance(node.get("data"), dict) else {}
+    state = node.get("state") if isinstance(node.get("state"), dict) else {}
+    for src in (node, data, state):
+        if (
+            src.get("is_error") is True
+            or src.get("isError") is True
+            or src.get("success") is False
+            or src.get("status") == "error"
+        ):
+            return True
+    return False
+
+
+def _is_subagent_entry(node: dict[str, Any], msg_dict: Optional[dict[str, Any]]) -> bool:
+    if node.get("isSidechain") or (msg_dict and msg_dict.get("isSidechain")):
+        return True
+    interaction = str(
+        node.get("interactionType")
+        or (msg_dict.get("interactionType") if msg_dict else "")
+        or ""
+    ).lower()
+    return "subagent" in interaction
+
+
 def _traverse(
     node: Any,
     by_model: dict[str, ModelUsage],
     bounds: list[Optional[datetime]],
+    stats: SessionStats,
     depth: int,
     seen: set[int],
 ) -> None:
@@ -153,7 +194,7 @@ def _traverse(
     if isinstance(node, list):
         seen.add(obj_id)
         for item in node:
-            _traverse(item, by_model, bounds, depth + 1, seen)
+            _traverse(item, by_model, bounds, stats, depth + 1, seen)
         return
 
     if not isinstance(node, dict):
@@ -161,6 +202,17 @@ def _traverse(
 
     seen.add(obj_id)
     _update_timestamps(node, bounds)
+
+    etype = node.get("type")
+    if etype in ("user.message", "USER_INPUT") or (
+        node.get("role") == "user" and not _is_tool_result_message(node)
+    ):
+        stats.turns += 1
+
+    if etype in _TOOL_EVENT_TYPES:
+        stats.tool_calls += 1
+        if _is_tool_error(node):
+            stats.tool_calls_errored += 1
 
     usage_dict, consumed_key = _find_usage_dict(node)
     msg_dict = node.get("message") if isinstance(node.get("message"), dict) else None
@@ -199,6 +251,12 @@ def _traverse(
             cache_write = safe_int(cache_dict.get("write"))
 
         entry.calls += 1
+        if _is_subagent_entry(node, msg_dict):
+            entry.subagent_calls += 1
+            stats.llm_calls_subagent += 1
+        else:
+            entry.main_calls += 1
+            stats.llm_calls_main += 1
         entry.tokens.input += _first_numeric(usage_dict, _INPUT_KEYS)
         entry.tokens.output += _first_numeric(usage_dict, _OUTPUT_KEYS)
         entry.tokens.cache_read += cache_read
@@ -218,7 +276,7 @@ def _traverse(
         if key in skip_keys:
             continue
         if isinstance(val, (dict, list)):
-            _traverse(val, by_model, bounds, depth + 1, seen)
+            _traverse(val, by_model, bounds, stats, depth + 1, seen)
 
 
 def _collect_files(session_override: str) -> list[str]:
@@ -244,6 +302,7 @@ def _parse_file(
     path: str,
     by_model: dict[str, ModelUsage],
     bounds: list[Optional[datetime]],
+    stats: SessionStats,
 ) -> None:
     if path.lower().endswith(".jsonl"):
         with open(path, "r", encoding="utf-8", errors="replace") as fh:
@@ -255,7 +314,7 @@ def _parse_file(
                     obj = json.loads(line)
                 except json.JSONDecodeError:
                     continue
-                _traverse(obj, by_model, bounds, 0, set())
+                _traverse(obj, by_model, bounds, stats, 0, set())
         return
 
     with open(path, "r", encoding="utf-8", errors="replace") as fh:
@@ -263,7 +322,7 @@ def _parse_file(
 
     try:
         obj = json.loads(raw)
-        _traverse(obj, by_model, bounds, 0, set())
+        _traverse(obj, by_model, bounds, stats, 0, set())
         return
     except json.JSONDecodeError:
         pass
@@ -277,7 +336,7 @@ def _parse_file(
             obj = json.loads(line)
         except json.JSONDecodeError:
             continue
-        _traverse(obj, by_model, bounds, 0, set())
+        _traverse(obj, by_model, bounds, stats, 0, set())
 
 
 def parse(
@@ -296,9 +355,10 @@ def parse(
 
     files = _collect_files(session_override)
     by_model: dict[str, ModelUsage] = {}
+    stats = SessionStats()
     bounds: list[Optional[datetime]] = [None, None]
     for path in files:
-        _parse_file(path, by_model, bounds)
+        _parse_file(path, by_model, bounds, stats)
 
     return SessionAnalysis(
         harness=HARNESS_NAME,
@@ -306,5 +366,6 @@ def parse(
         by_model=by_model,
         start_time=format_iso_utc(bounds[0]),
         end_time=format_iso_utc(bounds[1]),
+        stats=stats,
         extra={},
     )

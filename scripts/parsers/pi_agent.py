@@ -11,6 +11,7 @@ from typing import Optional
 from . import (
     ModelUsage,
     SessionAnalysis,
+    SessionStats,
     TokenUsage,
     build_target_set,
     finalize_analysis,
@@ -138,8 +139,13 @@ def parse(
 
     bounds: list[Optional[datetime]] = [None, None]
     by_model: dict[str, ModelUsage] = {}
+    stats = SessionStats()
     costed_counts: dict[str, int] = {}
     uncosted_counts: dict[str, int] = {}
+    tool_calls: set[str] = set()
+    tool_calls_anon = 0
+    tool_results: dict[str, bool] = {}
+    tool_results_anon = 0
 
     for sf in session_files:
         try:
@@ -162,11 +168,39 @@ def parse(
                     model: Optional[str] = None
                     provider: Optional[str] = None
                     usage: Optional[dict] = None
+                    is_subagent = False
 
                     if rec_type == "message":
                         msg = obj.get("message")
-                        if not isinstance(msg, dict) or msg.get("role") != "assistant":
+                        if not isinstance(msg, dict):
                             continue
+                        role = msg.get("role")
+                        if role == "user":
+                            stats.turns += 1
+                            continue
+                        if role == "toolResult":
+                            tid = msg.get("toolCallId")
+                            if isinstance(tid, str) and tid.strip():
+                                res_key = tid.strip()
+                            else:
+                                tool_results_anon += 1
+                                res_key = f"__anon_res_{tool_results_anon}"
+                            is_err = msg.get("isError") is True
+                            tool_results[res_key] = tool_results.get(res_key, False) or is_err
+                            continue
+                        if role != "assistant":
+                            continue
+                        content = msg.get("content")
+                        if isinstance(content, list):
+                            for block in content:
+                                if isinstance(block, dict) and block.get("type") == "toolCall":
+                                    bid = block.get("id")
+                                    if isinstance(bid, str) and bid.strip():
+                                        call_key = bid.strip()
+                                    else:
+                                        tool_calls_anon += 1
+                                        call_key = f"__anon_call_{tool_calls_anon}"
+                                    tool_calls.add(call_key)
                         raw_usage = msg.get("usage")
                         if not isinstance(raw_usage, dict):
                             continue
@@ -175,6 +209,7 @@ def parse(
                         model = raw_model.strip() if isinstance(raw_model, str) and raw_model.strip() else "unknown"
                         raw_provider = msg.get("provider")
                         provider = raw_provider.strip() if isinstance(raw_provider, str) and raw_provider.strip() else None
+                        is_subagent = False
                     elif rec_type == "usage":
                         raw_usage = obj.get("usage")
                         if not isinstance(raw_usage, dict):
@@ -184,6 +219,7 @@ def parse(
                         model = raw_model.strip() if isinstance(raw_model, str) and raw_model.strip() else "unknown"
                         raw_provider = obj.get("provider")
                         provider = raw_provider.strip() if isinstance(raw_provider, str) and raw_provider.strip() else None
+                        is_subagent = True
                     else:
                         continue
 
@@ -210,6 +246,12 @@ def parse(
                         mu.provider = provider
 
                     mu.calls += 1
+                    if is_subagent:
+                        mu.subagent_calls += 1
+                        stats.llm_calls_subagent += 1
+                    else:
+                        mu.main_calls += 1
+                        stats.llm_calls_main += 1
                     mu.tokens.add(tok)
                     if cost_total is not None and cost_total > 0:
                         mu.reported_cost_usd += cost_total
@@ -219,6 +261,9 @@ def parse(
                         uncosted_counts[model] += 1
         except OSError:
             continue
+
+    stats.tool_calls = max(len(tool_calls), len(tool_results))
+    stats.tool_calls_errored = sum(1 for v in tool_results.values() if v)
 
     for model, mu in by_model.items():
         if costed_counts.get(model, 0) > 0 and uncosted_counts.get(model, 0) > 0:
@@ -230,5 +275,6 @@ def parse(
         by_model=by_model,
         start_time=format_iso_utc(bounds[0]),
         end_time=format_iso_utc(bounds[1]),
+        stats=stats,
     )
     return finalize_analysis(analysis)

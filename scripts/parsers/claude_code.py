@@ -12,6 +12,7 @@ from typing import Optional
 from . import (
     ModelUsage,
     SessionAnalysis,
+    SessionStats,
     TokenUsage,
     build_target_set,
     finalize_analysis,
@@ -25,6 +26,17 @@ from . import (
 
 _ENC_RE_1 = re.compile(r"[^A-Za-z0-9-]")
 _ENC_RE_2 = re.compile(r"[^A-Za-z0-9_-]")
+_IGNORED_USER_PREFIXES = (
+    "<task-notification>",
+    "<command-name>",
+    "<local-command-",
+    "<system-reminder>",
+)
+
+
+def _is_subagent_file(path: Path) -> bool:
+    posix = path.as_posix().replace("\\", "/")
+    return "/subagents/" in posix or path.parent.name == "subagents"
 
 
 def _claude_projects_root() -> Path:
@@ -148,11 +160,17 @@ def parse(
         )
 
     bounds: list[Optional[datetime]] = [None, None]
-    # Deduplicated assistant records: key -> (model, TokenUsage, cost_usd)
-    dedup_records: dict[str, tuple[str, TokenUsage, Optional[float]]] = {}
-    anonymous_records: list[tuple[str, TokenUsage, Optional[float]]] = []
+    stats = SessionStats()
+    # Deduplicated assistant records: key -> (model, TokenUsage, cost_usd, is_subagent)
+    dedup_records: dict[str, tuple[str, TokenUsage, Optional[float], bool]] = {}
+    anonymous_records: list[tuple[str, TokenUsage, Optional[float], bool]] = []
+    tool_uses: set[str] = set()
+    tool_use_anon = 0
+    tool_results: dict[str, bool] = {}
+    tool_res_anon = 0
 
     for sf in session_files:
+        file_is_subagent = _is_subagent_file(sf)
         try:
             with sf.open("r", encoding="utf-8", errors="replace") as fh:
                 for line in fh:
@@ -169,11 +187,73 @@ def parse(
                     ts = parse_timestamp(obj.get("timestamp"))
                     update_time_bounds(bounds, ts)
 
-                    if obj.get("type") != "assistant":
+                    rec_type = obj.get("type")
+                    entry_is_subagent = (
+                        file_is_subagent
+                        or obj.get("isSidechain") is True
+                        or bool(obj.get("agentId"))
+                    )
+
+                    if rec_type == "user":
+                        msg = obj.get("message")
+                        if not isinstance(msg, dict):
+                            continue
+                        content = msg.get("content")
+                        has_tool_result = False
+                        if isinstance(content, list):
+                            for block in content:
+                                if isinstance(block, dict) and block.get("type") == "tool_result":
+                                    has_tool_result = True
+                                    tuid = block.get("tool_use_id")
+                                    if isinstance(tuid, str) and tuid.strip():
+                                        res_key = tuid.strip()
+                                    else:
+                                        tool_res_anon += 1
+                                        res_key = f"__anon_res_{tool_res_anon}"
+                                    is_err = block.get("is_error") is True
+                                    tool_results[res_key] = tool_results.get(res_key, False) or is_err
+
+                        if (
+                            not entry_is_subagent
+                            and not obj.get("isMeta")
+                            and not obj.get("isCompactSummary")
+                            and not has_tool_result
+                        ):
+                            if isinstance(content, str):
+                                text = content.strip()
+                            elif isinstance(content, list):
+                                parts = [
+                                    b.get("text", "")
+                                    for b in content
+                                    if isinstance(b, dict)
+                                    and b.get("type") == "text"
+                                    and isinstance(b.get("text"), str)
+                                ]
+                                text = "\n".join(parts).strip()
+                            else:
+                                text = ""
+                            if text and not text.startswith(_IGNORED_USER_PREFIXES):
+                                stats.turns += 1
+                        continue
+
+                    if rec_type != "assistant":
                         continue
                     msg = obj.get("message")
                     if not isinstance(msg, dict):
                         continue
+
+                    content = msg.get("content")
+                    if isinstance(content, list):
+                        for block in content:
+                            if isinstance(block, dict) and block.get("type") == "tool_use":
+                                bid = block.get("id")
+                                if isinstance(bid, str) and bid.strip():
+                                    use_key = bid.strip()
+                                else:
+                                    tool_use_anon += 1
+                                    use_key = f"__anon_use_{tool_use_anon}"
+                                tool_uses.add(use_key)
+
                     model = msg.get("model")
                     if not isinstance(model, str) or not model.strip() or model == "<synthetic>":
                         continue
@@ -202,18 +282,20 @@ def parse(
                         key = msg_id.strip()
                         prev = dedup_records.get(key)
                         if prev is None:
-                            dedup_records[key] = (model, tok, cost_usd)
+                            dedup_records[key] = (model, tok, cost_usd, entry_is_subagent)
                         else:
+                            merged_sub = prev[3] or entry_is_subagent
                             # Keep entry with highest output_tokens; ties go to last seen
                             if tok.output >= prev[1].output:
                                 if tok.output == prev[1].output and tok.reasoning == 0 and prev[1].reasoning > 0:
                                     tok.reasoning = prev[1].reasoning
                                 merged_cost = cost_usd if cost_usd is not None else prev[2]
-                                dedup_records[key] = (model, tok, merged_cost)
-                            elif prev[2] is None and cost_usd is not None:
-                                dedup_records[key] = (prev[0], prev[1], cost_usd)
+                                dedup_records[key] = (model, tok, merged_cost, merged_sub)
+                            else:
+                                merged_cost = prev[2] if prev[2] is not None else cost_usd
+                                dedup_records[key] = (prev[0], prev[1], merged_cost, merged_sub)
                     else:
-                        anonymous_records.append((model, tok, cost_usd))
+                        anonymous_records.append((model, tok, cost_usd, entry_is_subagent))
         except OSError:
             continue
 
@@ -221,7 +303,7 @@ def parse(
     costed_counts: dict[str, int] = {}
     uncosted_counts: dict[str, int] = {}
 
-    for model, tok, cost_usd in list(dedup_records.values()) + anonymous_records:
+    for model, tok, cost_usd, is_subagent in list(dedup_records.values()) + anonymous_records:
         mu = by_model.get(model)
         if mu is None:
             provider = "anthropic" if model.lower().startswith("claude") else None
@@ -230,6 +312,12 @@ def parse(
             costed_counts[model] = 0
             uncosted_counts[model] = 0
         mu.calls += 1
+        if is_subagent:
+            mu.subagent_calls += 1
+            stats.llm_calls_subagent += 1
+        else:
+            mu.main_calls += 1
+            stats.llm_calls_main += 1
         mu.tokens.add(tok)
         if cost_usd is not None:
             mu.reported_cost_usd += cost_usd
@@ -237,6 +325,9 @@ def parse(
             costed_counts[model] += 1
         else:
             uncosted_counts[model] += 1
+
+    stats.tool_calls = max(len(tool_uses), len(tool_results))
+    stats.tool_calls_errored = sum(1 for v in tool_results.values() if v)
 
     for model, mu in by_model.items():
         if costed_counts.get(model, 0) > 0 and uncosted_counts.get(model, 0) > 0:
@@ -248,5 +339,6 @@ def parse(
         by_model=by_model,
         start_time=format_iso_utc(bounds[0]),
         end_time=format_iso_utc(bounds[1]),
+        stats=stats,
     )
     return finalize_analysis(analysis)

@@ -11,6 +11,7 @@ from typing import Any, Optional
 from . import (
     ModelUsage,
     SessionAnalysis,
+    SessionStats,
     TokenUsage,
     build_target_set,
     format_iso_utc,
@@ -98,6 +99,17 @@ def _add_premium_requests(entry: ModelUsage, amount: float) -> None:
     entry.extra["premium_requests"] = prev + amount
 
 
+def _is_subagent_usage(usage: dict[str, Any]) -> bool:
+    interaction_type = str(usage.get("interactionType") or "").lower()
+    initiator = str(usage.get("initiator") or "").lower()
+    return (
+        "subagent" in interaction_type
+        or "sub-agent" in interaction_type
+        or "subagent" in initiator
+        or "sub-agent" in initiator
+    )
+
+
 def _scan_file(path: str) -> dict[str, Any]:
     """Read one JSONL file and extract start metadata, usage records, and shutdown fallback."""
     cwd: Optional[str] = None
@@ -106,6 +118,9 @@ def _scan_file(path: str) -> dict[str, Any]:
     usage_records: list[dict[str, Any]] = []
     last_shutdown_metrics: Optional[dict[str, Any]] = None
     last_shutdown_providers: dict[str, str] = {}
+    user_turns = 0
+    tool_starts: list[Optional[str]] = []
+    tool_completes: list[tuple[Optional[str], bool]] = []
     bounds: list[Optional[datetime]] = [None, None]
 
     with open(path, "r", encoding="utf-8", errors="replace") as fh:
@@ -124,6 +139,10 @@ def _scan_file(path: str) -> dict[str, Any]:
             update_time_bounds(bounds, line_ts)
 
             etype = event.get("type")
+            if etype == "user.message":
+                user_turns += 1
+                continue
+
             data = event.get("data")
             if not isinstance(data, dict):
                 continue
@@ -155,6 +174,13 @@ def _scan_file(path: str) -> dict[str, Any]:
                         prov = _extract_provider(item.get("provider"))
                         if mid and prov:
                             last_shutdown_providers[str(mid)] = prov
+            elif etype == "tool.execution_start":
+                tc_id = data.get("toolCallId")
+                tool_starts.append(str(tc_id) if tc_id else None)
+            elif etype == "tool.execution_complete":
+                tc_id = data.get("toolCallId")
+                is_error = (data.get("success") is False) or bool(data.get("error"))
+                tool_completes.append((str(tc_id) if tc_id else None, is_error))
 
     return {
         "path": path,
@@ -164,6 +190,9 @@ def _scan_file(path: str) -> dict[str, Any]:
         "usage_records": usage_records,
         "shutdown_metrics": last_shutdown_metrics,
         "shutdown_providers": last_shutdown_providers,
+        "user_turns": user_turns,
+        "tool_starts": tool_starts,
+        "tool_completes": tool_completes,
         "bounds": bounds,
     }
 
@@ -199,7 +228,12 @@ def parse(
             )
 
     by_model: dict[str, ModelUsage] = {}
+    stats = SessionStats()
     seen_usage_ids: set[str] = set()
+    tool_starts: set[str] = set()
+    tool_completes: dict[str, bool] = {}
+    start_synth = 0
+    complete_synth = 0
     bounds: list[Optional[datetime]] = [None, None]
     total_premium_requests = 0.0
     has_premium_requests = False
@@ -211,6 +245,21 @@ def parse(
         update_time_bounds(bounds, scan["bounds"][0])
         update_time_bounds(bounds, scan["bounds"][1])
         update_time_bounds(bounds, scan["start_time"])
+
+        stats.turns += scan["user_turns"]
+        for tc_id in scan["tool_starts"]:
+            if tc_id:
+                tool_starts.add(tc_id)
+            else:
+                start_synth += 1
+                tool_starts.add(f"__start__{start_synth}")
+        for tc_id, is_error in scan["tool_completes"]:
+            if tc_id:
+                key = tc_id
+            else:
+                complete_synth += 1
+                key = f"__complete__{complete_synth}"
+            tool_completes[key] = tool_completes.get(key, False) or is_error
 
         usage_records: list[dict[str, Any]] = scan["usage_records"]
         if usage_records:
@@ -240,6 +289,12 @@ def parse(
                 uncached_input = max(0, input_tokens - cache_read)
 
                 entry.calls += 1
+                if _is_subagent_usage(usage):
+                    entry.subagent_calls += 1
+                    stats.llm_calls_subagent += 1
+                else:
+                    entry.main_calls += 1
+                    stats.llm_calls_main += 1
                 entry.tokens.input += uncached_input
                 entry.tokens.output += output_tokens
                 entry.tokens.cache_read += cache_read
@@ -274,7 +329,10 @@ def parse(
                 reasoning = safe_int(usg_dict.get("reasoningTokens"))
                 uncached_input = max(0, input_tokens - cache_read)
 
-                entry.calls += safe_int(req_dict.get("count"))
+                req_count = safe_int(req_dict.get("count"))
+                entry.calls += req_count
+                entry.main_calls += req_count
+                stats.llm_calls_main += req_count
                 entry.tokens.input += uncached_input
                 entry.tokens.output += output_tokens
                 entry.tokens.cache_read += cache_read
@@ -286,6 +344,9 @@ def parse(
                     _add_premium_requests(entry, prem)
                     total_premium_requests += prem
                     has_premium_requests = True
+
+    stats.tool_calls = max(len(tool_starts), len(tool_completes))
+    stats.tool_calls_errored = sum(1 for v in tool_completes.values() if v)
 
     extra: dict[str, Any] = {}
     if has_premium_requests:
@@ -299,5 +360,6 @@ def parse(
         by_model=by_model,
         start_time=format_iso_utc(bounds[0]),
         end_time=format_iso_utc(bounds[1]),
+        stats=stats,
         extra=extra,
     )

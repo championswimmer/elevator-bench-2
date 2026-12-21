@@ -260,6 +260,7 @@ def build_analysis_payload(analysis: SessionAnalysis) -> dict[str, Any]:
             "total": total_tokens,
         },
         "calls": total_calls,
+        "stats": analysis.stats.to_dict(),
         "cost": {
             "total_usd": total_cost_usd,
             "complete": cost_complete,
@@ -305,13 +306,42 @@ def render_report(run_data: dict[str, Any], run_dir: Path, payload: dict[str, An
     else:
         lines.append("  Duration : N/A")
 
+    stats = payload.get("stats") or {}
+    llm_calls = stats.get("llm_calls") or {}
+    tool_calls = stats.get("tool_calls", 0)
+    tool_errored = stats.get("tool_calls_errored", 0)
+    tool_err_pct = stats.get("tool_call_error_rate_pct", 0.0)
+    lines.append("")
+    lines.append(bold("Session Stats"))
+    lines.append(f"  Turns      : {_format_int(stats.get('turns', 0))}")
+    lines.append(
+        f"  Tool Calls : {_format_int(tool_calls)} "
+        f"({_format_int(tool_errored)} errored — {tool_err_pct:.2f}%)"
+    )
+    lines.append(
+        f"  LLM Calls  : {_format_int(llm_calls.get('total', payload['calls']))} total "
+        f"({_format_int(llm_calls.get('main', 0))} main, "
+        f"{_format_int(llm_calls.get('subagent', 0))} subagent)"
+    )
+
     models_used = payload["models_used"]
     lines.append("")
     lines.append(bold("Models Used"))
     lines.append(f"  {', '.join(models_used) if models_used else 'None detected'}")
 
     # Token & Cost table
-    headers = ["Model", "Calls", "Input", "Output", "Cache Read", "Cache Write", "Total Tokens", "Cost (USD)"]
+    headers = [
+        "Model",
+        "Calls",
+        "Main",
+        "Sub",
+        "Input",
+        "Output",
+        "Cache Read",
+        "Cache Write",
+        "Total Tokens",
+        "Cost (USD)",
+    ]
     rows: list[list[str]] = []
     by_model = payload["by_model"]
     for m in models_used:
@@ -321,6 +351,8 @@ def render_report(run_data: dict[str, Any], run_dir: Path, payload: dict[str, An
             [
                 m,
                 _format_int(entry["calls"]),
+                _format_int(entry.get("main_calls", entry["calls"])),
+                _format_int(entry.get("subagent_calls", 0)),
                 _format_int(t["input"]),
                 _format_int(t["output"]),
                 _format_int(t["cache_read"]),
@@ -338,6 +370,8 @@ def render_report(run_data: dict[str, Any], run_dir: Path, payload: dict[str, An
     total_row = [
         "TOTAL",
         _format_int(payload["calls"]),
+        _format_int(llm_calls.get("main", 0)),
+        _format_int(llm_calls.get("subagent", 0)),
         _format_int(tot["input"]),
         _format_int(tot["output"]),
         _format_int(tot["cache_read"]),

@@ -43,9 +43,43 @@ class TokenUsage:
 
 
 @dataclass
+class SessionStats:
+    turns: int = 0
+    tool_calls: int = 0
+    tool_calls_errored: int = 0
+    llm_calls_main: int = 0
+    llm_calls_subagent: int = 0
+
+    @property
+    def llm_calls_total(self) -> int:
+        return self.llm_calls_main + self.llm_calls_subagent
+
+    @property
+    def tool_call_error_rate_pct(self) -> float:
+        if self.tool_calls <= 0:
+            return 0.0
+        return round((self.tool_calls_errored / self.tool_calls) * 100.0, 2)
+
+    def to_dict(self) -> dict:
+        return {
+            "turns": self.turns,
+            "tool_calls": self.tool_calls,
+            "tool_calls_errored": self.tool_calls_errored,
+            "tool_call_error_rate_pct": self.tool_call_error_rate_pct,
+            "llm_calls": {
+                "main": self.llm_calls_main,
+                "subagent": self.llm_calls_subagent,
+                "total": self.llm_calls_total,
+            },
+        }
+
+
+@dataclass
 class ModelUsage:
     model: str
     calls: int = 0
+    main_calls: int = 0
+    subagent_calls: int = 0
     tokens: TokenUsage = field(default_factory=TokenUsage)
     reported_cost_usd: float = 0.0
     has_reported_cost: bool = False
@@ -59,6 +93,8 @@ class ModelUsage:
             "model": self.model,
             "provider": self.provider,
             "calls": self.calls,
+            "main_calls": self.main_calls,
+            "subagent_calls": self.subagent_calls,
             "tokens": self.tokens.to_dict(),
             "cost_usd": round(self.cost_usd, 6) if self.cost_usd is not None else None,
             "cost_source": self.cost_source,
@@ -74,6 +110,7 @@ class SessionAnalysis:
     by_model: dict[str, ModelUsage]
     start_time: Optional[str]  # ISO-8601 UTC string (YYYY-MM-DDTHH:MM:SS.sssZ)
     end_time: Optional[str]    # ISO-8601 UTC string
+    stats: SessionStats = field(default_factory=SessionStats)
     extra: dict = field(default_factory=dict)
 
 
@@ -211,6 +248,8 @@ def finalize_analysis(analysis: SessionAnalysis) -> SessionAnalysis:
         from pricing import estimate_cost
 
     for mu in analysis.by_model.values():
+        if mu.main_calls == 0 and mu.subagent_calls == 0 and mu.calls > 0:
+            mu.main_calls = mu.calls
         if mu.has_reported_cost and mu.reported_cost_usd > 0:
             if mu.extra.get("partial_reported_cost"):
                 mu.cost_source = "mixed"
@@ -233,6 +272,19 @@ def finalize_analysis(analysis: SessionAnalysis) -> SessionAnalysis:
             else:
                 mu.cost_usd = None
                 mu.cost_source = "unknown"
+
+    if (
+        analysis.stats.llm_calls_main == 0
+        and analysis.stats.llm_calls_subagent == 0
+        and analysis.by_model
+    ):
+        analysis.stats.llm_calls_main = sum(mu.main_calls for mu in analysis.by_model.values())
+        analysis.stats.llm_calls_subagent = sum(
+            mu.subagent_calls for mu in analysis.by_model.values()
+        )
+    analysis.stats.tool_calls = max(
+        analysis.stats.tool_calls, analysis.stats.tool_calls_errored
+    )
 
     return analysis
 

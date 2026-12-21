@@ -13,6 +13,7 @@ from urllib.parse import quote, unquote, urlparse
 from . import (
     ModelUsage,
     SessionAnalysis,
+    SessionStats,
     TokenUsage,
     build_target_set,
     format_iso_utc,
@@ -24,6 +25,14 @@ from . import (
 )
 
 HARNESS_NAME = "antigravity-cli"
+_NON_TOOL_STEP_TYPES = {
+    "USER_INPUT",
+    "SYSTEM_MESSAGE",
+    "PLANNER_RESPONSE",
+    "NOTIFY_USER",
+    "CHECKPOINT",
+    "EPHEMERAL_MESSAGE",
+}
 
 
 def _root_dir() -> str:
@@ -236,6 +245,8 @@ def _parse_transcript(
     path: str,
     by_model: dict[str, ModelUsage],
     bounds: list[Optional[datetime]],
+    stats: SessionStats,
+    is_main: bool,
 ) -> None:
     with open(path, "r", encoding="utf-8", errors="replace") as fh:
         for line in fh:
@@ -251,6 +262,25 @@ def _parse_transcript(
 
             ts = parse_timestamp(obj.get("created_at") or obj.get("timestamp"))
             update_time_bounds(bounds, ts)
+
+            step_type = obj.get("type")
+            if isinstance(step_type, str) and step_type:
+                if step_type == "USER_INPUT":
+                    if is_main:
+                        stats.turns += 1
+                elif step_type not in _NON_TOOL_STEP_TYPES:
+                    stats.tool_calls += 1
+                    exit_code = obj.get("exit_code")
+                    if (
+                        obj.get("status") == "ERROR"
+                        or bool(obj.get("error"))
+                        or (
+                            isinstance(exit_code, int)
+                            and not isinstance(exit_code, bool)
+                            and exit_code != 0
+                        )
+                    ):
+                        stats.tool_calls_errored += 1
 
             model = obj.get("model")
             if not model or not isinstance(model, str):
@@ -270,6 +300,12 @@ def _parse_transcript(
 
             entry = _get_or_create_model(by_model, model)
             entry.calls += 1
+            if is_main:
+                entry.main_calls += 1
+                stats.llm_calls_main += 1
+            else:
+                entry.subagent_calls += 1
+                stats.llm_calls_subagent += 1
             # Antigravity CLI input_tokens is already uncached input tokens.
             entry.tokens.input += safe_int(obj.get("input_tokens"))
             entry.tokens.output += safe_int(obj.get("output_tokens"))
@@ -292,15 +328,17 @@ def parse(
     if session_override:
         transcript_files = _override_transcripts(session_override)
         by_model: dict[str, ModelUsage] = {}
+        stats = SessionStats()
         bounds: list[Optional[datetime]] = [None, None]
         for path in transcript_files:
-            _parse_transcript(path, by_model, bounds)
+            _parse_transcript(path, by_model, bounds, stats, is_main=True)
         return SessionAnalysis(
             harness=HARNESS_NAME,
             session_files=transcript_files,
             by_model=by_model,
             start_time=format_iso_utc(bounds[0]),
             end_time=format_iso_utc(bounds[1]),
+            stats=stats,
             extra={},
         )
 
@@ -321,25 +359,36 @@ def parse(
         )
 
     matched_ids = _expand_descendants(root_ids, children_by_parent)
+    known_child_ids = {
+        child_id
+        for children in children_by_parent.values()
+        for child_id in children
+    }
+    true_root_ids = root_ids - known_child_ids
     sorted_ids = sorted(matched_ids)
-    transcript_files: list[str] = []
+    transcript_entries: list[tuple[str, str]] = []
     for conv_id in sorted_ids:
         candidate = os.path.join(
             root, "brain", conv_id, ".system_generated", "logs", "transcript.jsonl"
         )
         if os.path.isfile(candidate):
-            transcript_files.append(os.path.abspath(candidate))
+            transcript_entries.append((conv_id, os.path.abspath(candidate)))
 
-    if not transcript_files:
+    if not transcript_entries:
         raise FileNotFoundError(
             f"Matched Antigravity CLI conversation ID(s) {sorted_ids} under {root}, "
             "but found no transcript.jsonl files under brain/<id>/.system_generated/logs/."
         )
 
     by_model = {}
+    stats = SessionStats()
     bounds = [None, None]
-    for path in transcript_files:
-        _parse_transcript(path, by_model, bounds)
+    transcript_files = []
+    for conv_id, path in transcript_entries:
+        transcript_files.append(path)
+        _parse_transcript(
+            path, by_model, bounds, stats, is_main=(conv_id in true_root_ids)
+        )
 
     return SessionAnalysis(
         harness=HARNESS_NAME,
@@ -347,5 +396,6 @@ def parse(
         by_model=by_model,
         start_time=format_iso_utc(bounds[0]),
         end_time=format_iso_utc(bounds[1]),
+        stats=stats,
         extra={"conversation_ids": sorted_ids},
     )
