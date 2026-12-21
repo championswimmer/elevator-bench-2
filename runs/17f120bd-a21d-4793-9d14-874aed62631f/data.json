@@ -1,0 +1,102 @@
+{
+  "id": "17f120bd-a21d-4793-9d14-874aed62631f",
+  "created_at": "2026-12-21T03:30:45.581Z",
+  "folder": "/home/championswimmer/Development/LLM/elevator-bench-2/runs/17f120bd-a21d-4793-9d14-874aed62631f",
+  "prompt": {
+    "type": "abstract",
+    "source": "seed/PROMPT-abstract.md"
+  },
+  "harness": "antigravity-cli",
+  "notes": "first benchmark test",
+  "analysis": {
+    "analysed_at": "2026-12-21T03:39:23.028Z",
+    "harness": "antigravity-cli",
+    "session_files": [
+      "/home/championswimmer/.gemini/antigravity-cli/brain/4cfce60d-74d4-4fb4-8fe5-df9926ff203c/.system_generated/logs/transcript.jsonl"
+    ],
+    "models_used": [
+      "gemini-4-neon-high",
+      "gemini-helium-high"
+    ],
+    "timing": {
+      "start_time": "2026-12-21T03:31:02.000Z",
+      "end_time": "2026-12-21T03:36:43.000Z",
+      "duration_seconds": 341.0,
+      "duration_hms": "00:05:41",
+      "duration_human": "5m 41s"
+    },
+    "tokens": {
+      "input": 107655,
+      "output": 68783,
+      "cache_read": 682813,
+      "cache_write": 0,
+      "reasoning": 0,
+      "total": 859251
+    },
+    "calls": 14,
+    "stats": {
+      "turns": 1,
+      "tool_calls": 30,
+      "tool_calls_errored": 1,
+      "tool_call_error_rate_pct": 3.33,
+      "llm_calls": {
+        "main": 14,
+        "subagent": 0,
+        "total": 14
+      }
+    },
+    "cost": {
+      "total_usd": 0.895103,
+      "complete": true,
+      "sources": [
+        "estimated"
+      ],
+      "unknown_models": []
+    },
+    "by_model": {
+      "gemini-4-neon-high": {
+        "model": "gemini-4-neon-high",
+        "provider": null,
+        "calls": 3,
+        "main_calls": 3,
+        "subagent_calls": 0,
+        "tokens": {
+          "input": 19360,
+          "output": 18090,
+          "cache_read": 24289,
+          "cache_write": 0,
+          "reasoning": 0,
+          "total": 61739
+        },
+        "cost_usd": 0.333073,
+        "cost_source": "estimated",
+        "reported_cost_usd": null,
+        "extra": {}
+      },
+      "gemini-helium-high": {
+        "model": "gemini-helium-high",
+        "provider": null,
+        "calls": 11,
+        "main_calls": 11,
+        "subagent_calls": 0,
+        "tokens": {
+          "input": 88295,
+          "output": 50693,
+          "cache_read": 658524,
+          "cache_write": 0,
+          "reasoning": 0,
+          "total": 797512
+        },
+        "cost_usd": 0.562029,
+        "cost_source": "estimated",
+        "reported_cost_usd": null,
+        "extra": {}
+      }
+    },
+    "extra": {
+      "conversation_ids": [
+        "4cfce60d-74d4-4fb4-8fe5-df9926ff203c"
+      ]
+    }
+  }
+}
