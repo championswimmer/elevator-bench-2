@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Elevator Simulator</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <h1>Elevator Simulator</h1>
+      <div class="controls">
+        <button id="pause-btn" class="btn">Pause</button>
+        <div class="speed-group" id="speed-group">
+          <button class="btn speed-btn active" data-speed="1">1&times;</button>
+          <button class="btn speed-btn" data-speed="2">2&times;</button>
+          <button class="btn speed-btn" data-speed="4">4&times;</button>
+          <button class="btn speed-btn" data-speed="8">8&times;</button>
+        </div>
+        <button id="reset-btn" class="btn">Reset</button>
+        <label class="traffic-toggle">
+          <input type="checkbox" id="traffic-toggle" />
+          Auto traffic
+        </label>
+      </div>
+      <div class="metrics" id="metrics"></div>
+    </header>
+
+    <main class="app-main">
+      <div class="building">
+        <div class="floor-list" id="floor-list"></div>
+        <div class="shafts" id="shafts"></div>
+      </div>
+    </main>
+
+    <aside class="car-panel" id="car-panel" hidden>
+      <div class="car-panel-header">
+        <span id="car-panel-title">Elevator 0</span>
+        <button class="btn" id="car-panel-close">&times;</button>
+      </div>
+      <div class="car-panel-display">
+        <span id="car-panel-floor">0</span>
+        <span id="car-panel-arrow"></span>
+        <span id="car-panel-load"></span>
+      </div>
+      <div class="car-panel-buttons" id="car-panel-buttons"></div>
+      <div class="car-panel-doors">
+        <button class="btn" id="door-open-btn">&#9212; Open</button>
+        <button class="btn" id="door-close-btn">&#9211; Close</button>
+      </div>
+    </aside>
+
+    <script type="module" src="./script.ts"></script>
+  </body>
+</html>

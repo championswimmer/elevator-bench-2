@@ -1,0 +1,100 @@
+{
+  "id": "548b9869-717c-4632-9c90-a11fa7b4d485",
+  "created_at": "2026-12-22T04:28:28.255Z",
+  "folder": "/home/championswimmer/Development/LLM/elevator-bench-2/runs/548b9869-717c-4632-9c90-a11fa7b4d485",
+  "prompt": {
+    "type": "abstract",
+    "source": "seed/PROMPT-abstract.md"
+  },
+  "harness": "kimi-code",
+  "notes": "kimi code 2.8",
+  "analysis": {
+    "analysed_at": "2026-12-22T04:40:17.232Z",
+    "harness": "kimi-code",
+    "session_files": [
+      "/home/championswimmer/.kimi-code/sessions/wd_elevator-bench-2_0f84d6d09a43/session_6f702b9b-acc7-4289-ac40-e740b4f5e7eb/agents/main/wire.jsonl"
+    ],
+    "models_used": [
+      "kimi-for-coding"
+    ],
+    "timing": {
+      "start_time": "2026-12-22T04:29:16.361Z",
+      "end_time": "2026-12-22T04:39:38.653Z",
+      "duration_seconds": 622.292,
+      "duration_hms": "00:10:22",
+      "duration_human": "10m 22s"
+    },
+    "tokens": {
+      "input": 37140,
+      "output": 26790,
+      "cache_read": 1032065,
+      "cache_write": 0,
+      "reasoning": 0,
+      "total": 1095995
+    },
+    "calls": 31,
+    "stats": {
+      "turns": 1,
+      "tool_calls": 30,
+      "tool_calls_errored": 2,
+      "tool_call_error_rate_pct": 6.67,
+      "llm_calls": {
+        "main": 31,
+        "subagent": 0,
+        "total": 31
+      }
+    },
+    "cost": {
+      "total_usd": 0.338535,
+      "complete": true,
+      "sources": [
+        "estimated"
+      ],
+      "unknown_models": []
+    },
+    "by_model": {
+      "kimi-for-coding": {
+        "model": "kimi-for-coding",
+        "provider": null,
+        "calls": 31,
+        "main_calls": 31,
+        "subagent_calls": 0,
+        "tokens": {
+          "input": 37140,
+          "output": 26790,
+          "cache_read": 1032065,
+          "cache_write": 0,
+          "reasoning": 0,
+          "total": 1095995
+        },
+        "cost_usd": 0.338535,
+        "cost_source": "estimated",
+        "reported_cost_usd": null,
+        "extra": {}
+      }
+    },
+    "source": {
+      "js": {
+        "files": 4,
+        "lines": 543
+      },
+      "css": {
+        "files": 1,
+        "lines": 374
+      },
+      "html": {
+        "files": 1,
+        "lines": 55
+      },
+      "total": {
+        "files": 6,
+        "lines": 972
+      }
+    },
+    "extra": {
+      "session_ids": [
+        "session_6f702b9b-acc7-4289-ac40-e740b4f5e7eb"
+      ]
+    }
+  }
+}
