@@ -1,0 +1,78 @@
+{
+  "id": "d50431d8-b3f5-4d68-a7e5-798f814b7dfe",
+  "created_at": "2026-12-22T02:05:14.298Z",
+  "folder": "/home/championswimmer/Development/LLM/elevator-bench-2/runs/d50431d8-b3f5-4d68-a7e5-798f814b7dfe",
+  "prompt": {
+    "type": "abstract",
+    "source": "seed/PROMPT-abstract.md"
+  },
+  "harness": "codex",
+  "notes": "codes with terra",
+  "analysis": {
+    "analysed_at": "2026-12-22T02:15:26.541Z",
+    "harness": "codex",
+    "session_files": [
+      "/home/championswimmer/.codex/sessions/2026/12/22/rollout-2026-12-22T02-05-28-01a29b7f-1e06-7621-80c5-b8cbc9052e12.jsonl"
+    ],
+    "models_used": [
+      "gpt-6.1-terra"
+    ],
+    "timing": {
+      "start_time": "2026-12-22T02:06:05.930Z",
+      "end_time": "2026-12-22T02:07:43.088Z",
+      "duration_seconds": 97.158,
+      "duration_hms": "00:01:37",
+      "duration_human": "1m 37s"
+    },
+    "tokens": {
+      "input": 18747,
+      "output": 5048,
+      "cache_read": 102129,
+      "cache_write": 0,
+      "reasoning": 76,
+      "total": 125924
+    },
+    "calls": 6,
+    "stats": {
+      "turns": 1,
+      "tool_calls": 5,
+      "tool_calls_errored": 0,
+      "tool_call_error_rate_pct": 0.0,
+      "llm_calls": {
+        "main": 6,
+        "subagent": 0,
+        "total": 6
+      }
+    },
+    "cost": {
+      "total_usd": 0.049093,
+      "complete": true,
+      "sources": [
+        "estimated"
+      ],
+      "unknown_models": []
+    },
+    "by_model": {
+      "gpt-6.1-terra": {
+        "model": "gpt-6.1-terra",
+        "provider": "openai",
+        "calls": 6,
+        "main_calls": 6,
+        "subagent_calls": 0,
+        "tokens": {
+          "input": 18747,
+          "output": 5048,
+          "cache_read": 102129,
+          "cache_write": 0,
+          "reasoning": 76,
+          "total": 125924
+        },
+        "cost_usd": 0.049093,
+        "cost_source": "estimated",
+        "reported_cost_usd": null,
+        "extra": {}
+      }
+    },
+    "extra": {}
+  }
+}
