@@ -72,6 +72,7 @@ Both prompts enforce zero `package.json`/`node_modules` dependencies, plain CSS 
 | Pi Coding Agent | `pi-coding-agent` | `~/.pi/agent/sessions/--<encoded-path>--/*.jsonl` |
 | GitHub Copilot CLI | `copilot-cli` | `~/.copilot/session-state/<session-id>/events.jsonl` (legacy: `*.jsonl`) |
 | OpenCode | `opencode` | `~/.local/share/opencode/opencode.db` (legacy: `~/.local/share/opencode/storage/`) |
+| Kimi Code | `kimi-code` | `~/.kimi-code/sessions/<workspace>/session_<id>/agents/*/wire.jsonl` |
 | Antigravity CLI | `antigravity-cli` | `~/.gemini/antigravity-cli/conversation_summaries.db` + `brain/<id>/.system_generated/logs/transcript.jsonl` |
 | Custom / Other | `other` | Best-effort generic JSON/JSONL parser via `--session <path>` or interactive path prompt |
 
@@ -182,7 +183,7 @@ python3 scripts/sync_gemini_pricing.py
 | Flag | Description |
 | --- | --- |
 | `--prompt <type>` | Prompt variant to copy (`abstract` or `specific`, or prompt filename). |
-| `--harness <name>` | Target harness (`claude-code`, `codex`, `pi-coding-agent`, `copilot-cli`, `opencode`, `antigravity-cli`, `other`). |
+| `--harness <name>` | Target harness (`claude-code`, `codex`, `pi-coding-agent`, `copilot-cli`, `opencode`, `kimi-code`, `antigravity-cli`, `other`). |
 | `--notes <text>` | Optional free-text notes recorded in `data.json`. |
 
 ### `analyse.sh`

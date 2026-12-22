@@ -27,6 +27,7 @@ HARNESS_OPTIONS: list[tuple[str, str]] = [
     ("pi-coding-agent", "pi-coding-agent"),
     ("copilot-cli", "copilot-cli"),
     ("opencode", "opencode"),
+    ("kimi-code", "kimi-code"),
     ("antigravity-cli", "antigravity-cli"),
     ("other", "other (enter custom name)"),
 ]

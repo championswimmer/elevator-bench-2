@@ -24,6 +24,7 @@ import sync_gemini_pricing  # noqa: E402
 from parsers import (  # noqa: E402
     TokenUsage,
     finalize_analysis,
+    get_parser,
     parse_timestamp,
 )
 from parsers import (  # noqa: E402
@@ -32,6 +33,7 @@ from parsers import (  # noqa: E402
     codex,
     copilot_cli,
     generic,
+    kimi_code,
     opencode,
     pi_agent,
 )
@@ -1074,6 +1076,142 @@ class TestPrepareAndAnalyseFlow(unittest.TestCase):
                     "total": {"files": 3, "lines": 7},
                 },
             )
+
+
+class TestKimiCodeParser(unittest.TestCase):
+    def test_parse_workspace_sessions_and_subagents(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "runs" / "kimi-run"
+            target.mkdir(parents=True)
+            kimi_home = root / ".kimi-code"
+            sessions = kimi_home / "sessions" / "wd_kimi_test"
+
+            matched = sessions / "session_match"
+            for path, data in (
+                (
+                    matched / "state.json",
+                    {"id": "session_match", "cwd": str(target.resolve())},
+                ),
+                (
+                    sessions / "session_other" / "state.json",
+                    {"id": "session_other", "cwd": str((root / "other").resolve())},
+                ),
+            ):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(json.dumps(data), encoding="utf-8")
+
+            main_wire = matched / "agents" / "main" / "wire.jsonl"
+            _write_jsonl(
+                main_wire,
+                [
+                    {"type": "metadata", "created_at": 1771376340000},
+                    {"type": "turn.prompt", "turnId": 0, "time": 1771376341000},
+                    {
+                        "type": "usage.record",
+                        "agentId": "main",
+                        "model": "kimi-code/k3.1-pro",
+                        "usage": {
+                            "inputOther": 100,
+                            "output": 10,
+                            "inputCacheRead": 20,
+                            "inputCacheCreation": 5,
+                        },
+                        "time": 1771376342000,
+                    },
+                    {
+                        "type": "context.append_loop_event",
+                        "agentId": "main",
+                        "event": {
+                            "type": "tool.call",
+                            "toolCallId": "tool-1",
+                        },
+                        "time": 1771376342100,
+                    },
+                    {
+                        "type": "context.append_loop_event",
+                        "agentId": "main",
+                        "event": {
+                            "type": "tool.result",
+                            "toolCallId": "tool-1",
+                            "result": {"isError": True},
+                        },
+                        "time": 1771376342200,
+                    },
+                    {
+                        "type": "context.append_loop_event",
+                        "agentId": "main",
+                        "event": {
+                            "type": "step.end",
+                            "model": "k3.1-pro",
+                            "usage": {
+                                "inputOther": 100,
+                                "output": 10,
+                                "inputCacheRead": 20,
+                                "inputCacheCreation": 5,
+                            },
+                        },
+                        "time": 1771376342300,
+                    },
+                ],
+            )
+            subagent_wire = matched / "agents" / "researcher" / "wire.jsonl"
+            _write_jsonl(
+                subagent_wire,
+                [
+                    {
+                        "type": "context.append_loop_event",
+                        "agentId": "researcher",
+                        "event": {
+                            "type": "step.end",
+                            "model": "kimi-k2",
+                            "provider": "moonshot",
+                            "usage": {
+                                "inputOther": 20,
+                                "output": 4,
+                                "inputCacheRead": 3,
+                                "inputCacheCreation": 1,
+                            },
+                        },
+                        "time": 1771376343000,
+                    }
+                ],
+            )
+            _write_jsonl(
+                sessions / "session_other" / "agents" / "main" / "wire.jsonl",
+                [
+                    {
+                        "type": "usage.record",
+                        "model": "ignored",
+                        "usage": {"inputOther": 999, "output": 999},
+                        "time": 1771376340000,
+                    }
+                ],
+            )
+
+            with mock.patch.dict(os.environ, {"KIMI_HOME": str(kimi_home)}):
+                result = kimi_code.parse([str(target)])
+
+            self.assertEqual(result.harness, "kimi-code")
+            self.assertEqual(set(result.by_model), {"k3.1-pro", "kimi-k2"})
+            self.assertEqual(result.by_model["k3.1-pro"].calls, 1)
+            self.assertEqual(result.by_model["k3.1-pro"].main_calls, 1)
+            self.assertEqual(result.by_model["k3.1-pro"].tokens.input, 100)
+            self.assertEqual(result.by_model["kimi-k2"].subagent_calls, 1)
+            self.assertEqual(result.stats.turns, 1)
+            self.assertEqual(result.stats.llm_calls_total, 2)
+            self.assertEqual(result.stats.tool_calls, 1)
+            self.assertEqual(result.stats.tool_calls_errored, 1)
+            self.assertEqual(result.extra["session_ids"], ["session_match"])
+            self.assertEqual(
+                set(result.session_files),
+                {str(main_wire.resolve()), str(subagent_wire.resolve())},
+            )
+            self.assertTrue("2026-02-18" in (result.start_time or ""))
+
+    def test_prepare_lists_kimi_code_harness(self) -> None:
+        self.assertIn(("kimi-code", "kimi-code"), prepare.HARNESS_OPTIONS)
+        self.assertIs(get_parser("kimi-code"), kimi_code.parse)
 
 
 class TestGeminiPricingSync(unittest.TestCase):

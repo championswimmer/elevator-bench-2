@@ -578,6 +578,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             "pi-coding-agent",
             "copilot-cli",
             "opencode",
+            "kimi-code",
             "antigravity-cli",
         ):
             if sys.stdin.isatty() and not args.as_json:

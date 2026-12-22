@@ -311,5 +311,8 @@ def get_parser(harness: str) -> ParserFunc:
     if harness == "antigravity-cli":
         from .antigravity_cli import parse as fn
         return fn
+    if harness == "kimi-code":
+        from .kimi_code import parse as fn
+        return fn
     from .generic import parse as fn
     return fn
