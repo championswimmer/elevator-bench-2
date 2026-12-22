@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Elevator Simulator</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1><span class="logo" aria-hidden="true">⇅</span> Elevator Simulator</h1>
+      <p id="subtitle"></p>
+    </div>
+    <div class="controls">
+      <button id="btn-pause" class="btn" type="button">⏸ Pause</button>
+      <div class="seg" id="speed-seg" role="group" aria-label="Simulation speed">
+        <button type="button" data-speed="0.5">0.5×</button>
+        <button type="button" data-speed="1">1×</button>
+        <button type="button" data-speed="2">2×</button>
+        <button type="button" data-speed="4">4×</button>
+      </div>
+      <button id="btn-reset" class="btn" type="button">↺ Reset</button>
+    </div>
+    <div class="traffic">
+      <label>Traffic
+        <select id="traffic-pattern">
+          <option value="mixed">Office day (mixed)</option>
+          <option value="upPeak">Morning up-peak</option>
+          <option value="downPeak">Evening down-peak</option>
+          <option value="interfloor">Inter-floor</option>
+        </select>
+      </label>
+      <label>Rate
+        <input id="traffic-rate" type="range" min="0" max="40" step="1" value="8">
+        <output id="traffic-rate-out"></output>
+      </label>
+      <button id="btn-burst" class="btn" type="button">+ 6 riders</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel building-panel" aria-label="Building">
+      <div id="building" class="building"></div>
+    </section>
+    <aside class="side">
+      <section class="panel">
+        <h2>Elevator cars <small>press floor buttons inside a car</small></h2>
+        <div id="cars" class="cars"></div>
+      </section>
+      <section class="panel">
+        <h2>Live metrics</h2>
+        <div id="metrics"></div>
+      </section>
+      <section class="panel">
+        <h2>Event log</h2>
+        <ol id="log" class="log"></ol>
+      </section>
+    </aside>
+  </main>
+  <script type="module" src="./script.ts"></script>
+</body>
+</html>
