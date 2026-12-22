@@ -41,6 +41,20 @@ class TestBuildPages(unittest.TestCase):
                             },
                             "tokens": {"total": 1_300_206},
                             "cost": {"total_usd": 0.142459},
+                            "by_model": {
+                                "mai-code-2": {
+                                    "model": "mai-code-2",
+                                    "calls": 28,
+                                    "tokens": {"total": 1_300_206},
+                                    "cost_usd": 0.142459,
+                                },
+                                "mai-review": {
+                                    "model": "mai-review",
+                                    "calls": 4,
+                                    "tokens": {"total": 52_000},
+                                    "cost_usd": 0.01,
+                                },
+                            },
                         },
                     }
                 ),
@@ -60,7 +74,8 @@ class TestBuildPages(unittest.TestCase):
                 build_pages.build_site(runs_dir, output_dir)
 
             index = (output_dir / "index.html").read_text(encoding="utf-8")
-            self.assertIn('data-href="./runs/run-1/dist/"', index)
+            self.assertIn('data-run-row data-run-id="run-1"', index)
+            self.assertIn('href="./runs/run-1/dist/"', index)
             self.assertIn("copilot-cli", index)
             self.assertIn("mai-code-2", index)
             self.assertIn("$0.1425", index)
@@ -71,6 +86,12 @@ class TestBuildPages(unittest.TestCase):
             self.assertIn('data-sort-value="1300206"', index)
             self.assertIn('data-sort-value="400.0"', index)
             self.assertIn('header.setAttribute("aria-sort", direction)', index)
+            self.assertEqual(index.count('class="model-detail-row"'), 2)
+            self.assertIn('data-parent-id="run-1"', index)
+            self.assertIn("28</span> calls", index)
+            self.assertIn("4</span> calls", index)
+            self.assertIn("mai-review", index)
+            self.assertNotIn("window.location.assign", index)
             self.assertTrue((output_dir / "runs" / "run-1" / "dist" / "app.js").is_file())
             self.assertFalse((output_dir / "runs" / "run-1" / "secret.ts").exists())
             self.assertFalse((output_dir / "runs" / "run-1" / "data.json").exists())

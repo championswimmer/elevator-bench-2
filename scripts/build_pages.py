@@ -41,7 +41,7 @@ def _sort_number(value: Any) -> str:
     return str(value) if isinstance(value, (int, float)) else ""
 
 
-def _run_details(run_dir: Path) -> dict[str, str]:
+def _run_details(run_dir: Path) -> dict[str, Any]:
     data_path = run_dir / "data.json"
     if not data_path.is_file():
         raise FileNotFoundError(f"Missing metadata: {data_path}")
@@ -56,6 +56,23 @@ def _run_details(run_dir: Path) -> dict[str, str]:
     tokens = analysis.get("tokens") or {}
     cost = analysis.get("cost") or {}
     models = analysis.get("models_used") or []
+    by_model = analysis.get("by_model") or {}
+
+    model_details = []
+    if isinstance(by_model, dict):
+        for model_name, values in sorted(by_model.items()):
+            if not isinstance(values, dict):
+                continue
+            model_tokens = (values.get("tokens") or {}).get("total")
+            model_cost = values.get("cost_usd")
+            model_details.append(
+                {
+                    "name": _text(values.get("model"), model_name),
+                    "calls": _format_number(values.get("calls")),
+                    "cost": _format_cost(model_cost),
+                    "tokens": _format_number(model_tokens),
+                }
+            )
 
     return {
         "id": run_dir.name,
@@ -69,6 +86,7 @@ def _run_details(run_dir: Path) -> dict[str, str]:
         "tokens_sort": _sort_number(tokens.get("total")),
         "duration": _text(timing.get("duration_human")),
         "duration_sort": _sort_number(timing.get("duration_seconds")),
+        "model_details": model_details,
     }
 
 
@@ -91,9 +109,27 @@ def _build_run(run_dir: Path) -> Path:
     return dist_dir
 
 
-def _render_index(runs: list[dict[str, str]]) -> str:
-    rows = "\n".join(
-        f"""        <tr tabindex="0" data-href="./runs/{html.escape(run["id"], quote=True)}/dist/">
+def _render_rows(run: dict[str, Any]) -> str:
+    run_id = html.escape(run["id"], quote=True)
+    model_rows = "\n".join(
+        f"""        <tr class="model-detail-row" data-parent-id="{run_id}" hidden>
+          <td><span class="detail-prefix">↳ Model</span></td>
+          <td><span class="detail-stat">{html.escape(model["calls"])}</span> calls</td>
+          <td></td>
+          <td></td>
+          <td class="model-name">{html.escape(model["name"])}</td>
+          <td class="number">{html.escape(model["cost"])}</td>
+          <td class="number">{html.escape(model["tokens"])}</td>
+          <td></td>
+        </tr>"""
+        for model in run["model_details"]
+    )
+    if not model_rows:
+        model_rows = f"""        <tr class="model-detail-row" data-parent-id="{run_id}" hidden>
+          <td class="detail-empty" colspan="8">No per-model analysis is available for this run.</td>
+        </tr>"""
+
+    return f"""        <tr class="run-row" tabindex="0" data-run-row data-run-id="{run_id}" aria-expanded="false">
           <td data-sort-value="{html.escape(run["id"], quote=True)}"><a href="./runs/{html.escape(run["id"], quote=True)}/dist/">{html.escape(run["id"])}</a></td>
           <td data-sort-value="{html.escape(run["created_at"], quote=True)}">{html.escape(run["created_at"])}</td>
           <td data-sort-value="{html.escape(run["prompt"], quote=True)}">{html.escape(run["prompt"])}</td>
@@ -102,9 +138,12 @@ def _render_index(runs: list[dict[str, str]]) -> str:
           <td class="number" data-sort-value="{html.escape(run["cost_sort"], quote=True)}">{html.escape(run["cost"])}</td>
           <td class="number" data-sort-value="{html.escape(run["tokens_sort"], quote=True)}">{html.escape(run["tokens"])}</td>
           <td class="number" data-sort-value="{html.escape(run["duration_sort"], quote=True)}">{html.escape(run["duration"])}</td>
-        </tr>"""
-        for run in runs
-    )
+        </tr>
+{model_rows}"""
+
+
+def _render_index(runs: list[dict[str, Any]]) -> str:
+    rows = "\n".join(_render_rows(run) for run in runs)
 
     return f"""<!doctype html>
 <html lang="en">
@@ -128,9 +167,16 @@ def _render_index(runs: list[dict[str, str]]) -> str:
     .sort-button:hover, .sort-button:focus-visible {{ color: #f6c85f; outline: none; }}
     .sort-indicator {{ width: 1em; color: #526077; text-align: center; }}
     th[aria-sort]:not([aria-sort="none"]) .sort-indicator {{ color: #f6c85f; }}
-    tbody tr {{ cursor: pointer; transition: background .15s ease; }}
-    tbody tr:hover, tbody tr:focus {{ outline: none; background: #1a2434; }}
+    .run-row {{ cursor: pointer; transition: background .15s ease; }}
+    .run-row:hover, .run-row:focus {{ outline: none; background: #1a2434; }}
+    .run-row[aria-expanded="true"] {{ background: #192334; }}
     tbody tr:last-child td {{ border-bottom: 0; }}
+    .model-detail-row {{ background: #0e1520; color: #aeb8c8; }}
+    .model-detail-row td {{ padding-top: 10px; padding-bottom: 10px; font-size: .86rem; }}
+    .detail-prefix {{ color: #708096; }}
+    .detail-stat {{ color: #e8edf5; font-variant-numeric: tabular-nums; }}
+    .model-name {{ color: #dce5f2; font-family: ui-monospace, SFMono-Regular, monospace; }}
+    .detail-empty {{ padding-left: 32px; color: #7f8da2; }}
     a {{ color: #f6c85f; text-decoration: none; font-family: ui-monospace, SFMono-Regular, monospace; }}
     .number {{ text-align: right; font-variant-numeric: tabular-nums; }}
     .empty {{ padding: 24px; color: #97a3b6; }}
@@ -140,7 +186,7 @@ def _render_index(runs: list[dict[str, str]]) -> str:
   <main>
     <p class="lede">ELEVATOR-BENCH-2 / BENCHMARK RESULTS</p>
     <h1>Run gallery</h1>
-    <p class="lede">{len(runs)} benchmark run{"s" if len(runs) != 1 else ""}. Select any row to open its built simulator.</p>
+    <p class="lede">{len(runs)} benchmark run{"s" if len(runs) != 1 else ""}. Click a UUID to open the simulator, or click its row for the per-model breakdown.</p>
     <div class="table-wrap">
       <table>
         <thead>
@@ -171,7 +217,8 @@ def _render_index(runs: list[dict[str, str]]) -> str:
         const direction = header.getAttribute("aria-sort") === "ascending" ? "descending" : "ascending";
         const numeric = header.dataset.sortType === "number";
 
-        const rows = Array.from(tbody.rows);
+        const rows = Array.from(tbody.querySelectorAll("[data-run-row]"));
+        const detailRows = Array.from(tbody.querySelectorAll(".model-detail-row"));
         rows.sort((left, right) => {{
           const leftValue = left.cells[column].dataset.sortValue;
           const rightValue = right.cells[column].dataset.sortValue;
@@ -182,7 +229,10 @@ def _render_index(runs: list[dict[str, str]]) -> str:
             : leftValue.localeCompare(rightValue, undefined, {{ numeric: true, sensitivity: "base" }});
           return direction === "ascending" ? comparison : -comparison;
         }});
-        tbody.append(...rows);
+        for (const row of rows) {{
+          tbody.append(row);
+          tbody.append(...detailRows.filter(detail => detail.dataset.parentId === row.dataset.runId));
+        }}
 
         for (const otherHeader of table.tHead.rows[0].cells) {{
           otherHeader.setAttribute("aria-sort", "none");
@@ -193,15 +243,22 @@ def _render_index(runs: list[dict[str, str]]) -> str:
       }});
     }}
 
-    for (const row of document.querySelectorAll("tr[data-href]")) {{
-      const open = () => {{ window.location.assign(row.dataset.href); }};
+    for (const row of document.querySelectorAll("[data-run-row]")) {{
+      const toggle = () => {{
+        const expanded = row.getAttribute("aria-expanded") === "true";
+        row.setAttribute("aria-expanded", String(!expanded));
+        for (const detail of tbody.querySelectorAll(`.model-detail-row[data-parent-id="${{row.dataset.runId}}"]`)) {{
+          detail.hidden = expanded;
+        }}
+      }};
       row.addEventListener("click", (event) => {{
-        if (!event.target.closest("a")) open();
+        if (!event.target.closest("a")) toggle();
       }});
       row.addEventListener("keydown", (event) => {{
+        if (event.target.closest("a")) return;
         if (event.key === "Enter" || event.key === " ") {{
           event.preventDefault();
-          open();
+          toggle();
         }}
       }});
     }}
@@ -220,7 +277,7 @@ def build_site(runs_dir: Path, output_dir: Path) -> None:
     output_dir.mkdir(parents=True)
     (output_dir / ".nojekyll").touch()
 
-    run_details: list[dict[str, str]] = []
+    run_details: list[dict[str, Any]] = []
     run_dirs = sorted(path for path in runs_dir.iterdir() if path.is_dir() and not path.name.startswith("."))
     for run_dir in run_dirs:
         details = _run_details(run_dir)
