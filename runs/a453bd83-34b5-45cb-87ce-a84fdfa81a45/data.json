@@ -77,6 +77,24 @@
     },
     "extra": {
       "premium_requests": 28.0
+    },
+    "source": {
+      "js": {
+        "files": 5,
+        "lines": 515
+      },
+      "css": {
+        "files": 1,
+        "lines": 1109
+      },
+      "html": {
+        "files": 1,
+        "lines": 115
+      },
+      "total": {
+        "files": 7,
+        "lines": 1739
+      }
     }
   }
 }

@@ -97,6 +97,24 @@
         "extra": {}
       }
     },
-    "extra": {}
+    "extra": {},
+    "source": {
+      "js": {
+        "files": 5,
+        "lines": 710
+      },
+      "css": {
+        "files": 1,
+        "lines": 306
+      },
+      "html": {
+        "files": 1,
+        "lines": 71
+      },
+      "total": {
+        "files": 7,
+        "lines": 1087
+      }
+    }
   }
 }

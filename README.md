@@ -122,6 +122,12 @@ Each run directory stores its metadata and analysis output in `runs/<uuid>/data.
       "total": 0
     },
     "calls": 56,
+    "source": {
+      "js": { "files": 4, "lines": 900 },
+      "css": { "files": 1, "lines": 350 },
+      "html": { "files": 1, "lines": 40 },
+      "total": { "files": 6, "lines": 1290 }
+    },
     "cost": {
       "total_usd": 0.0,
       "complete": true,
@@ -147,7 +153,7 @@ Each run directory stores its metadata and analysis output in `runs/<uuid>/data.
 }
 ```
 
-`prepare.sh` initializes the top-level fields; `analyse.sh` populates (and updates) the `analysis` object unless `--no-save` is passed.
+`prepare.sh` initializes the top-level fields; `analyse.sh` populates (and updates) the `analysis` object unless `--no-save` is passed. Source counts include all authored JavaScript/TypeScript, CSS, and HTML lines, while excluding generated `dist`, dependency, cache, and hidden directories. The `js` group covers `.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, and `.tsx` files.
 
 ## Pricing Table & Overrides (`gemini_pricing.json`, `pricing.json`)
 

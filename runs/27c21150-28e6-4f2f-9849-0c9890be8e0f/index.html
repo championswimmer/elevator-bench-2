@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Elevator Simulator</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231d2730'/%3E%3Cpath d='M8 2.5 12 7H4zM8 13.5 4 9h8z' fill='%23ffc23d'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Elevator Simulator</h1>
+    <dl class="metrics" id="metrics"></dl>
+    <div class="controls">
+      <label class="field">Traffic
+        <select id="traffic">
+          <option value="off">Off, manual only</option>
+          <option value="light" selected>Light</option>
+          <option value="busy">Busy</option>
+          <option value="morning">Morning, going up</option>
+          <option value="evening">Evening, going home</option>
+        </select>
+      </label>
+      <div class="segmented" id="speed" role="group" aria-label="Simulation speed"></div>
+      <button type="button" class="action" id="pause">Pause</button>
+      <button type="button" class="action" id="reset">Reset</button>
+    </div>
+  </header>
+  <main>
+    <div class="building-scroll">
+      <section class="building" id="building" aria-label="Building"></section>
+    </div>
+    <section class="panels" id="panels" aria-label="Car control panels"></section>
+  </main>
+  <script type="module" src="script.ts"></script>
+</body>
+</html>

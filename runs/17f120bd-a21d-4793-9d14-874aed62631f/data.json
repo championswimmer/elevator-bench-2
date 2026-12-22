@@ -97,6 +97,24 @@
       "conversation_ids": [
         "4cfce60d-74d4-4fb4-8fe5-df9926ff203c"
       ]
+    },
+    "source": {
+      "js": {
+        "files": 7,
+        "lines": 2293
+      },
+      "css": {
+        "files": 1,
+        "lines": 1126
+      },
+      "html": {
+        "files": 1,
+        "lines": 119
+      },
+      "total": {
+        "files": 9,
+        "lines": 3538
+      }
     }
   }
 }

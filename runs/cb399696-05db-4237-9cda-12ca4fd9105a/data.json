@@ -77,6 +77,24 @@
       "conversation_ids": [
         "07f69052-df62-43af-8318-fc07250c2e76"
       ]
+    },
+    "source": {
+      "js": {
+        "files": 6,
+        "lines": 1552
+      },
+      "css": {
+        "files": 1,
+        "lines": 1150
+      },
+      "html": {
+        "files": 1,
+        "lines": 13
+      },
+      "total": {
+        "files": 8,
+        "lines": 2715
+      }
     }
   }
 }

@@ -993,6 +993,16 @@ class TestPrepareAndAnalyseFlow(unittest.TestCase):
             self.assertEqual(discovered[0]["data"]["id"], "22222222-2222-2222-2222-222222222222")
             self.assertEqual(discovered[1]["data"]["id"], "11111111-1111-1111-1111-111111111111")
 
+            (run2_dir / "script.ts").write_text(
+                "const answer = 42;\nconsole.log(answer);\n",
+                encoding="utf-8",
+            )
+            (run2_dir / "styles.css").write_text("body {\n  margin: 0;\n}\n", encoding="utf-8")
+            (run2_dir / "index.html").write_text("<main>\n</main>\n", encoding="utf-8")
+            dist_dir = run2_dir / "dist"
+            dist_dir.mkdir()
+            (dist_dir / "bundle.js").write_text("ignored();\n", encoding="utf-8")
+
             # Fake claude session matching run2
             fake_session = root / "fake.jsonl"
             _write_jsonl(
@@ -1055,6 +1065,15 @@ class TestPrepareAndAnalyseFlow(unittest.TestCase):
             self.assertEqual(stats["llm_calls"]["total"], 2)
             self.assertEqual(stats["llm_calls"]["main"], 2)
             self.assertEqual(stats["llm_calls"]["subagent"], 0)
+            self.assertEqual(
+                saved["analysis"]["source"],
+                {
+                    "js": {"files": 1, "lines": 2},
+                    "css": {"files": 1, "lines": 3},
+                    "html": {"files": 1, "lines": 2},
+                    "total": {"files": 3, "lines": 7},
+                },
+            )
 
 
 class TestGeminiPricingSync(unittest.TestCase):

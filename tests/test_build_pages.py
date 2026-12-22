@@ -41,6 +41,12 @@ class TestBuildPages(unittest.TestCase):
                             },
                             "tokens": {"total": 1_300_206},
                             "cost": {"total_usd": 0.142459},
+                            "source": {
+                                "total": {
+                                    "files": 7,
+                                    "lines": 1739,
+                                }
+                            },
                             "by_model": {
                                 "mai-code-2": {
                                     "model": "mai-code-2",
@@ -84,10 +90,12 @@ class TestBuildPages(unittest.TestCase):
             self.assertIn("mai-code-2", index)
             self.assertIn("$0.1425", index)
             self.assertIn("1.30M", index)
+            self.assertIn("1,739", index)
             self.assertIn("6m 40s", index)
-            self.assertEqual(index.count('class="sort-button"'), 8)
+            self.assertEqual(index.count('class="sort-button"'), 9)
             self.assertIn('data-sort-value="0.142459"', index)
             self.assertIn('data-sort-value="1300206"', index)
+            self.assertIn('data-sort-value="1739"', index)
             self.assertIn('data-sort-value="400.0"', index)
             self.assertIn('header.setAttribute("aria-sort", direction)', index)
             self.assertEqual(index.count('class="model-detail-row"'), 2)

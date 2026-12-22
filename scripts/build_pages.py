@@ -41,6 +41,10 @@ def _sort_number(value: Any) -> str:
     return str(value) if isinstance(value, (int, float)) else ""
 
 
+def _format_loc(value: Any) -> str:
+    return f"{value:,}" if isinstance(value, (int, float)) else "—"
+
+
 def _run_details(run_dir: Path) -> dict[str, Any]:
     data_path = run_dir / "data.json"
     if not data_path.is_file():
@@ -57,6 +61,8 @@ def _run_details(run_dir: Path) -> dict[str, Any]:
     cost = analysis.get("cost") or {}
     models = analysis.get("models_used") or []
     by_model = analysis.get("by_model") or {}
+    source = analysis.get("source") or {}
+    source_total = source.get("total") or {}
 
     model_details = []
     if isinstance(by_model, dict):
@@ -84,6 +90,8 @@ def _run_details(run_dir: Path) -> dict[str, Any]:
         "cost_sort": _sort_number(cost.get("total_usd")),
         "tokens": _format_number(tokens.get("total")),
         "tokens_sort": _sort_number(tokens.get("total")),
+        "loc": _format_loc(source_total.get("lines")),
+        "loc_sort": _sort_number(source_total.get("lines")),
         "duration": _text(timing.get("duration_human")),
         "duration_sort": _sort_number(timing.get("duration_seconds")),
         "model_details": model_details,
@@ -121,12 +129,13 @@ def _render_rows(run: dict[str, Any]) -> str:
           <td class="number">{html.escape(model["cost"])}</td>
           <td class="number">{html.escape(model["tokens"])}</td>
           <td></td>
+          <td></td>
         </tr>"""
         for model in run["model_details"]
     )
     if not model_rows:
         model_rows = f"""        <tr class="model-detail-row" data-parent-id="{run_id}" hidden>
-          <td class="detail-empty" colspan="8">No per-model analysis is available for this run.</td>
+          <td class="detail-empty" colspan="9">No per-model analysis is available for this run.</td>
         </tr>"""
 
     return f"""        <tr class="run-row" tabindex="0" data-run-row data-run-id="{run_id}" aria-expanded="false">
@@ -137,6 +146,7 @@ def _render_rows(run: dict[str, Any]) -> str:
           <td data-sort-value="{html.escape(run["models"], quote=True)}">{html.escape(run["models"])}</td>
           <td class="number" data-sort-value="{html.escape(run["cost_sort"], quote=True)}">{html.escape(run["cost"])}</td>
           <td class="number" data-sort-value="{html.escape(run["tokens_sort"], quote=True)}">{html.escape(run["tokens"])}</td>
+          <td class="number" data-sort-value="{html.escape(run["loc_sort"], quote=True)}">{html.escape(run["loc"])}</td>
           <td class="number" data-sort-value="{html.escape(run["duration_sort"], quote=True)}"><span class="duration-content"><span>{html.escape(run["duration"])}</span><i class="bi bi-chevron-right expand-chevron" aria-hidden="true"></i></span></td>
         </tr>
 {model_rows}"""
@@ -160,7 +170,7 @@ def _render_index(runs: list[dict[str, Any]]) -> str:
     h1 {{ margin: 0; font-size: clamp(2rem, 5vw, 4rem); letter-spacing: -.05em; }}
     .lede {{ color: #97a3b6; margin: 10px 0 32px; }}
     .table-wrap {{ overflow-x: auto; border: 1px solid #283244; border-radius: 14px; background: #111824; }}
-    table {{ width: 100%; border-collapse: collapse; min-width: 1050px; }}
+    table {{ width: 100%; border-collapse: collapse; min-width: 1150px; }}
     th, td {{ padding: 14px 16px; border-bottom: 1px solid #283244; text-align: left; }}
     th {{ color: #9aa7ba; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; background: #0e1520; }}
     .sort-button {{ display: flex; align-items: center; gap: 8px; width: 100%; margin: 0; padding: 0; border: 0; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; background: transparent; cursor: pointer; }}
@@ -205,11 +215,12 @@ def _render_index(runs: list[dict[str, Any]]) -> str:
             <th scope="col" aria-sort="none"><button class="sort-button" type="button">Model(s) <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
             <th scope="col" class="number" data-sort-type="number" aria-sort="none"><button class="sort-button" type="button">Total cost <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
             <th scope="col" class="number" data-sort-type="number" aria-sort="none"><button class="sort-button" type="button">Total tokens <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+            <th scope="col" class="number" data-sort-type="number" aria-sort="none"><button class="sort-button" type="button">LOC <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
             <th scope="col" class="number" data-sort-type="number" aria-sort="none"><button class="sort-button" type="button">Time taken <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
           </tr>
         </thead>
         <tbody>
-{rows or '          <tr><td class="empty" colspan="8">No runs available.</td></tr>'}
+{rows or '          <tr><td class="empty" colspan="9">No runs available.</td></tr>'}
         </tbody>
       </table>
     </div>

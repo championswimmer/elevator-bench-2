@@ -187,7 +187,45 @@ def _resolve_target_run(
     return runs[int(selected)]
 
 
-def build_analysis_payload(analysis: SessionAnalysis) -> dict[str, Any]:
+def count_source_lines(run_dir: Path) -> dict[str, Any]:
+    """Count authored source files, excluding generated and dependency directories."""
+    suffix_groups = {
+        "js": {".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx"},
+        "css": {".css"},
+        "html": {".htm", ".html"},
+    }
+    ignored_dirs = {"dist", "node_modules", "__pycache__"}
+    metrics = {group: {"files": 0, "lines": 0} for group in suffix_groups}
+
+    for path in run_dir.rglob("*"):
+        relative_parts = path.relative_to(run_dir).parts
+        if not path.is_file() or any(
+            part in ignored_dirs or part.startswith(".") for part in relative_parts
+        ):
+            continue
+        group = next(
+            (
+                name
+                for name, suffixes in suffix_groups.items()
+                if path.suffix.lower() in suffixes
+            ),
+            None,
+        )
+        if group is None:
+            continue
+        metrics[group]["files"] += 1
+        metrics[group]["lines"] += len(path.read_text(encoding="utf-8").splitlines())
+
+    return {
+        **metrics,
+        "total": {
+            "files": sum(value["files"] for value in metrics.values()),
+            "lines": sum(value["lines"] for value in metrics.values()),
+        },
+    }
+
+
+def build_analysis_payload(analysis: SessionAnalysis, run_dir: Path) -> dict[str, Any]:
     """Convert a finalized SessionAnalysis into the JSON structure saved in data.json."""
     start_dt = parse_timestamp(analysis.start_time)
     end_dt = parse_timestamp(analysis.end_time)
@@ -268,6 +306,7 @@ def build_analysis_payload(analysis: SessionAnalysis) -> dict[str, Any]:
             "unknown_models": unknown_cost_models,
         },
         "by_model": by_model_dict,
+        "source": count_source_lines(run_dir),
         "extra": dict(analysis.extra),
     }
 
@@ -288,6 +327,17 @@ def render_report(run_data: dict[str, Any], run_dir: Path, payload: dict[str, An
     lines.append(f"  Prompt   : {prompt_type}")
     if notes:
         lines.append(f"  Notes    : {notes}")
+
+    source = payload.get("source") or {}
+    lines.append("")
+    lines.append(bold("Source"))
+    for group in ("js", "css", "html"):
+        metric = source.get(group) or {}
+        file_label = "file" if metric.get("files") == 1 else "files"
+        lines.append(
+            f"  {group.upper():<5}: {_format_int(metric.get('lines', 0))} lines "
+            f"across {_format_int(metric.get('files', 0))} {file_label}"
+        )
 
     session_files = payload.get("session_files") or []
     lines.append(f"  Sessions : {len(session_files)} matched")
@@ -564,7 +614,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 1
 
     analysis = finalize_analysis(analysis)
-    payload = build_analysis_payload(analysis)
+    payload = build_analysis_payload(analysis, run_dir)
 
     if not args.no_save:
         updated = dict(data)

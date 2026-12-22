@@ -73,6 +73,24 @@
         "extra": {}
       }
     },
-    "extra": {}
+    "extra": {},
+    "source": {
+      "js": {
+        "files": 6,
+        "lines": 1263
+      },
+      "css": {
+        "files": 1,
+        "lines": 293
+      },
+      "html": {
+        "files": 1,
+        "lines": 64
+      },
+      "total": {
+        "files": 8,
+        "lines": 1620
+      }
+    }
   }
 }
