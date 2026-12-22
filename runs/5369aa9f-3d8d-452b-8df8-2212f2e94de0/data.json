@@ -1,0 +1,96 @@
+{
+  "id": "5369aa9f-3d8d-452b-8df8-2212f2e94de0",
+  "created_at": "2026-12-22T04:25:15.702Z",
+  "folder": "/home/championswimmer/Development/LLM/elevator-bench-2/runs/5369aa9f-3d8d-452b-8df8-2212f2e94de0",
+  "prompt": {
+    "type": "abstract",
+    "source": "seed/PROMPT-abstract.md"
+  },
+  "harness": "claude-code",
+  "notes": "sonnet 5.6 latest release",
+  "analysis": {
+    "analysed_at": "2026-12-22T04:39:01.881Z",
+    "harness": "claude-code",
+    "session_files": [
+      "/home/championswimmer/.claude/projects/-home-championswimmer-Development-LLM-elevator-bench-2-runs-5369aa9f-3d8d-452b-8df8-2212f2e94de0/e60be147-4f3b-4a2c-a826-310d5a15299e.jsonl"
+    ],
+    "models_used": [
+      "claude-sonnet-5-6"
+    ],
+    "timing": {
+      "start_time": "2026-12-22T04:25:30.066Z",
+      "end_time": "2026-12-22T04:34:09.864Z",
+      "duration_seconds": 519.798,
+      "duration_hms": "00:08:40",
+      "duration_human": "8m 40s"
+    },
+    "tokens": {
+      "input": 34,
+      "output": 68325,
+      "cache_read": 1425626,
+      "cache_write": 103295,
+      "reasoning": 26989,
+      "total": 1597280
+    },
+    "calls": 16,
+    "stats": {
+      "turns": 1,
+      "tool_calls": 39,
+      "tool_calls_errored": 1,
+      "tool_call_error_rate_pct": 2.56,
+      "llm_calls": {
+        "main": 16,
+        "subagent": 0,
+        "total": 16
+      }
+    },
+    "cost": {
+      "total_usd": 1.226681,
+      "complete": true,
+      "sources": [
+        "estimated"
+      ],
+      "unknown_models": []
+    },
+    "by_model": {
+      "claude-sonnet-5-6": {
+        "model": "claude-sonnet-5-6",
+        "provider": "anthropic",
+        "calls": 16,
+        "main_calls": 16,
+        "subagent_calls": 0,
+        "tokens": {
+          "input": 34,
+          "output": 68325,
+          "cache_read": 1425626,
+          "cache_write": 103295,
+          "reasoning": 26989,
+          "total": 1597280
+        },
+        "cost_usd": 1.226681,
+        "cost_source": "estimated",
+        "reported_cost_usd": null,
+        "extra": {}
+      }
+    },
+    "source": {
+      "js": {
+        "files": 12,
+        "lines": 1334
+      },
+      "css": {
+        "files": 1,
+        "lines": 793
+      },
+      "html": {
+        "files": 1,
+        "lines": 81
+      },
+      "total": {
+        "files": 14,
+        "lines": 2208
+      }
+    },
+    "extra": {}
+  }
+}

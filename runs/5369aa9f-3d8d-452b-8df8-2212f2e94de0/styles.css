@@ -1,0 +1,793 @@
+:root {
+  color-scheme: dark;
+  --bg: #0d1118;
+  --card: #151b26;
+  --raised: #1d2533;
+  --line: #2a3446;
+  --text: #e6ebf3;
+  --muted: #8d99ad;
+  --amber: #ffb648;
+  --up: #5fd39a;
+  --down: #ff8a7a;
+  --mono: ui-monospace, "SF Mono", "Cascadia Code", "DejaVu Sans Mono", monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: radial-gradient(1200px 500px at 20% -10%, #1a2333, var(--bg)) fixed;
+  color: var(--text);
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h2,
+h4 {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+h2 {
+  margin-bottom: 12px;
+}
+
+h4 {
+  margin: 14px 0 6px;
+}
+
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+select {
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: #4a5874;
+  background: #253044;
+}
+
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+input[type="checkbox"],
+input[type="range"] {
+  accent-color: var(--amber);
+}
+
+kbd {
+  font: 11px var(--mono);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 5px;
+  color: var(--muted);
+}
+
+/* ---- Top bar ---------------------------------------------------------- */
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+}
+
+h1 {
+  font-size: 20px;
+  letter-spacing: -0.01em;
+}
+
+.brand p {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.clock {
+  font: 18px var(--mono);
+  color: var(--amber);
+  margin-right: 6px;
+}
+
+#pause {
+  min-width: 84px;
+}
+
+#pause[aria-pressed="true"] {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: #221500;
+}
+
+.segmented {
+  display: flex;
+}
+
+.segmented button {
+  border-radius: 0;
+  padding: 6px 10px;
+  margin-left: -1px;
+}
+
+.segmented button:first-child {
+  border-radius: 8px 0 0 8px;
+}
+
+.segmented button:last-child {
+  border-radius: 0 8px 8px 0;
+}
+
+.segmented button[aria-pressed="true"] {
+  background: #33415c;
+  color: #fff;
+}
+
+/* ---- Layout ----------------------------------------------------------- */
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) 300px;
+  align-items: start;
+  gap: 14px;
+  padding: 0 20px 24px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  min-width: 0;
+}
+
+.side {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* ---- Building --------------------------------------------------------- */
+
+.tower {
+  --floor-h: clamp(48px, calc((100vh - 190px) / var(--floors)), 72px);
+  --shaft-w: 68px;
+  --floor-w: 40px;
+  --call-w: 50px;
+  --queue-w: 72px;
+  overflow-x: auto;
+}
+
+/* Whole pixels keep the landing rows and shaft floor lines from drifting apart. */
+@supports (height: round(down, 1.5px, 1px)) {
+  .tower {
+    --floor-h: round(down, clamp(48px, calc((100vh - 190px) / var(--floors)), 72px), 1px);
+  }
+}
+
+.tower-row {
+  display: grid;
+  grid-template-columns: var(--floor-w) var(--call-w) minmax(var(--queue-w), 1fr) auto;
+  min-width: max-content;
+}
+
+.tower-head {
+  align-items: end;
+  margin-bottom: 6px;
+}
+
+.head-label {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.shaft-row {
+  display: flex;
+  gap: 4px;
+}
+
+.cell {
+  height: var(--floor-h);
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+}
+
+.floor-number {
+  font: 700 15px var(--mono);
+  color: var(--muted);
+}
+
+.hall-buttons {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  align-items: flex-start;
+}
+
+.hall-button,
+.hall-spacer {
+  width: 34px;
+  height: calc(var(--floor-h) / 2 - 4px);
+  max-height: 26px;
+}
+
+.hall-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 11px;
+  border-radius: 6px;
+  color: var(--muted);
+}
+
+.hall-button.lit,
+.hall-button.lit:hover:not(:disabled) {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: #221500;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+/* Which car has been sent to answer. */
+.hall-button.lit:not([data-car=""])::after {
+  content: attr(data-car);
+  position: absolute;
+  right: -9px;
+  top: 50%;
+  translate: 0 -50%;
+  min-width: 14px;
+  height: 14px;
+  border-radius: 7px;
+  background: hsl(var(--hue) 70% 62%);
+  color: #08101a;
+  font: 700 9px/14px var(--mono);
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 12px 1px rgb(255 182 72 / 0.7);
+  }
+}
+
+.queue {
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 0 8px 0 10px;
+  overflow: hidden;
+}
+
+/* A little figure whose label is where they want to go. */
+.person {
+  position: relative;
+  min-width: 17px;
+  margin-top: 8px;
+  padding: 0 2px;
+  border-radius: 7px 7px 3px 3px;
+  text-align: center;
+  font: 700 10px/16px var(--mono);
+  color: #08101a;
+  animation: appear 0.3s ease-out;
+}
+
+.person::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  translate: -50% 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: inherit;
+}
+
+.person.up {
+  background: var(--up);
+}
+
+.person.down {
+  background: var(--down);
+}
+
+.overflow {
+  font: 700 11px var(--mono);
+  color: var(--muted);
+  align-self: flex-end;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+.shaft-head {
+  width: var(--shaft-w);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 4px 0;
+  border-top: 3px solid hsl(var(--hue) 70% 62%);
+}
+
+.shaft-head.selected {
+  background: hsl(var(--hue) 40% 24%);
+}
+
+.shaft-head.off {
+  border-top-style: dashed;
+  opacity: 0.55;
+}
+
+.head-name {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.head-readout {
+  font: 15px var(--mono);
+  color: var(--amber);
+  display: flex;
+  gap: 3px;
+  height: 20px;
+}
+
+.head-arrow {
+  font-size: 11px;
+  align-self: center;
+}
+
+.shaft {
+  position: relative;
+  width: var(--shaft-w);
+  height: calc(var(--floor-h) * var(--floors));
+  background:
+    repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px var(--floor-h)),
+    #0f141d;
+}
+
+/* Floors this car still has to visit. */
+.marker {
+  position: absolute;
+  left: 3px;
+  bottom: calc((var(--level) + 0.5) * var(--floor-h) - 4px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.2s;
+  z-index: 2;
+}
+
+.marker.hall-call {
+  opacity: 1;
+  border: 2px solid var(--amber);
+}
+
+.marker.car-call {
+  opacity: 1;
+  background: hsl(var(--hue) 80% 66%);
+}
+
+.car-slot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--floor-h);
+  will-change: transform;
+  pointer-events: none;
+}
+
+.car {
+  position: absolute;
+  inset: 3px 13px;
+  overflow: hidden;
+  border: 2px solid hsl(var(--hue) 70% 62%);
+  border-radius: 5px;
+  background: linear-gradient(#fff1d0, #e9c98a);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.car.selected {
+  box-shadow: 0 0 14px hsl(var(--hue) 80% 60% / 0.65);
+}
+
+.car.off {
+  border-style: dashed;
+  filter: grayscale(0.7);
+}
+
+.riders {
+  position: absolute;
+  inset: auto 2px 2px;
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: center;
+  gap: 2px;
+}
+
+.rider {
+  width: 7px;
+  height: 12px;
+  border-radius: 4px 4px 1px 1px;
+  background: #2b3446;
+}
+
+.door {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background: linear-gradient(90deg, hsl(var(--hue) 30% 30%), hsl(var(--hue) 35% 46%), hsl(var(--hue) 30% 33%));
+}
+
+.door.left {
+  left: 0;
+  border-right: 1px solid #0b0f16;
+}
+
+.door.right {
+  right: 0;
+  border-left: 1px solid #0b0f16;
+}
+
+/* ---- Car panels ------------------------------------------------------- */
+
+.panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.panel {
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-top: 3px solid hsl(var(--hue) 70% 62%);
+  border-radius: 10px;
+  padding: 10px;
+  display: grid;
+  gap: 8px;
+}
+
+.panel.selected {
+  border-color: hsl(var(--hue) 70% 62%);
+}
+
+.panel.off {
+  border-top-style: dashed;
+}
+
+.panel header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.panel h3 {
+  font-size: 14px;
+}
+
+.service {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.display {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: #090c11;
+  font-family: var(--mono);
+  color: var(--amber);
+}
+
+.display-floor {
+  font-size: 24px;
+  min-width: 2ch;
+}
+
+.display-arrow {
+  width: 1.2em;
+}
+
+.display-status {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.load {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 11px var(--mono);
+  color: var(--muted);
+}
+
+.load-bar {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.load-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: hsl(var(--hue) 70% 62%);
+  transition: width 0.2s;
+}
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.key {
+  padding: 0;
+  aspect-ratio: 1;
+  max-height: 40px;
+  width: 100%;
+  border-radius: 50%;
+  font: 700 13px var(--mono);
+  justify-self: center;
+  max-width: 40px;
+}
+
+.key.here {
+  box-shadow: inset 0 0 0 2px hsl(var(--hue) 70% 62%);
+}
+
+.key.lit,
+.key.lit:hover:not(:disabled) {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: #221500;
+}
+
+.door-keys {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.door-key {
+  padding: 4px;
+  font-size: 11px;
+}
+
+/* ---- Side panel ------------------------------------------------------- */
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.field select,
+.field input {
+  width: 100%;
+  color: var(--text);
+}
+
+.field em {
+  float: right;
+  font-style: normal;
+  color: var(--text);
+}
+
+.wide {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.metric {
+  background: var(--raised);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+
+.metric strong {
+  display: block;
+  font: 700 18px var(--mono);
+}
+
+.metric span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.spark {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 44px;
+}
+
+.spark i {
+  flex: 1;
+  max-width: 10px;
+  background: var(--amber);
+  border-radius: 2px 2px 0 0;
+}
+
+.empty {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.call-queue {
+  max-height: 150px;
+  overflow-y: auto;
+  font-size: 12px;
+}
+
+.call-queue li:not(.empty) {
+  display: grid;
+  grid-template-columns: 42px auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 3px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip {
+  --hue: 220;
+  border-radius: 9px;
+  padding: 0 7px;
+  background: hsl(var(--hue) 55% 28%);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.eta {
+  color: var(--amber);
+}
+
+.event-log {
+  max-height: 180px;
+  overflow-y: auto;
+  font-size: 12px;
+}
+
+.event-log li {
+  display: flex;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.event-log time {
+  font-family: var(--mono);
+  color: var(--muted);
+}
+
+body.paused .hall-button.lit,
+body.paused .person {
+  animation-play-state: paused;
+}
+
+/* ---- Smaller screens -------------------------------------------------- */
+
+@media (max-width: 1280px) {
+  .layout {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+
+  .side {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    align-items: start;
+  }
+}
+
+@media (max-width: 860px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 10px 20px;
+  }
+
+  .topbar {
+    padding: 12px 10px;
+  }
+
+  .card {
+    padding: 10px;
+  }
+
+  .tower {
+    --shaft-w: 48px;
+    --floor-w: 28px;
+    --queue-w: 36px;
+  }
+
+  .car {
+    inset: 3px 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hall-button.lit,
+  .person {
+    animation: none !important;
+  }
+}
