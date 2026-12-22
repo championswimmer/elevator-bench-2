@@ -35,7 +35,10 @@ class TestBuildPages(unittest.TestCase):
                         "harness": "copilot-cli",
                         "analysis": {
                             "models_used": ["mai-code-2"],
-                            "timing": {"duration_human": "6m 40s"},
+                            "timing": {
+                                "duration_human": "6m 40s",
+                                "duration_seconds": 400.0,
+                            },
                             "tokens": {"total": 1_300_206},
                             "cost": {"total_usd": 0.142459},
                         },
@@ -63,6 +66,11 @@ class TestBuildPages(unittest.TestCase):
             self.assertIn("$0.1425", index)
             self.assertIn("1.30M", index)
             self.assertIn("6m 40s", index)
+            self.assertEqual(index.count('class="sort-button"'), 8)
+            self.assertIn('data-sort-value="0.142459"', index)
+            self.assertIn('data-sort-value="1300206"', index)
+            self.assertIn('data-sort-value="400.0"', index)
+            self.assertIn('header.setAttribute("aria-sort", direction)', index)
             self.assertTrue((output_dir / "runs" / "run-1" / "dist" / "app.js").is_file())
             self.assertFalse((output_dir / "runs" / "run-1" / "secret.ts").exists())
             self.assertFalse((output_dir / "runs" / "run-1" / "data.json").exists())

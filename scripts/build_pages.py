@@ -37,6 +37,10 @@ def _format_cost(value: Any) -> str:
     return f"${value:.4f}" if isinstance(value, (int, float)) else "—"
 
 
+def _sort_number(value: Any) -> str:
+    return str(value) if isinstance(value, (int, float)) else ""
+
+
 def _run_details(run_dir: Path) -> dict[str, str]:
     data_path = run_dir / "data.json"
     if not data_path.is_file():
@@ -60,8 +64,11 @@ def _run_details(run_dir: Path) -> dict[str, str]:
         "harness": _text(data.get("harness", analysis.get("harness"))),
         "models": ", ".join(models) if isinstance(models, list) and models else "—",
         "cost": _format_cost(cost.get("total_usd")),
+        "cost_sort": _sort_number(cost.get("total_usd")),
         "tokens": _format_number(tokens.get("total")),
+        "tokens_sort": _sort_number(tokens.get("total")),
         "duration": _text(timing.get("duration_human")),
+        "duration_sort": _sort_number(timing.get("duration_seconds")),
     }
 
 
@@ -87,14 +94,14 @@ def _build_run(run_dir: Path) -> Path:
 def _render_index(runs: list[dict[str, str]]) -> str:
     rows = "\n".join(
         f"""        <tr tabindex="0" data-href="./runs/{html.escape(run["id"], quote=True)}/dist/">
-          <td><a href="./runs/{html.escape(run["id"], quote=True)}/dist/">{html.escape(run["id"])}</a></td>
-          <td>{html.escape(run["created_at"])}</td>
-          <td>{html.escape(run["prompt"])}</td>
-          <td>{html.escape(run["harness"])}</td>
-          <td>{html.escape(run["models"])}</td>
-          <td class="number">{html.escape(run["cost"])}</td>
-          <td class="number">{html.escape(run["tokens"])}</td>
-          <td class="number">{html.escape(run["duration"])}</td>
+          <td data-sort-value="{html.escape(run["id"], quote=True)}"><a href="./runs/{html.escape(run["id"], quote=True)}/dist/">{html.escape(run["id"])}</a></td>
+          <td data-sort-value="{html.escape(run["created_at"], quote=True)}">{html.escape(run["created_at"])}</td>
+          <td data-sort-value="{html.escape(run["prompt"], quote=True)}">{html.escape(run["prompt"])}</td>
+          <td data-sort-value="{html.escape(run["harness"], quote=True)}">{html.escape(run["harness"])}</td>
+          <td data-sort-value="{html.escape(run["models"], quote=True)}">{html.escape(run["models"])}</td>
+          <td class="number" data-sort-value="{html.escape(run["cost_sort"], quote=True)}">{html.escape(run["cost"])}</td>
+          <td class="number" data-sort-value="{html.escape(run["tokens_sort"], quote=True)}">{html.escape(run["tokens"])}</td>
+          <td class="number" data-sort-value="{html.escape(run["duration_sort"], quote=True)}">{html.escape(run["duration"])}</td>
         </tr>"""
         for run in runs
     )
@@ -116,6 +123,11 @@ def _render_index(runs: list[dict[str, str]]) -> str:
     table {{ width: 100%; border-collapse: collapse; min-width: 1050px; }}
     th, td {{ padding: 14px 16px; border-bottom: 1px solid #283244; text-align: left; }}
     th {{ color: #9aa7ba; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; background: #0e1520; }}
+    .sort-button {{ display: flex; align-items: center; gap: 8px; width: 100%; margin: 0; padding: 0; border: 0; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; background: transparent; cursor: pointer; }}
+    .number .sort-button {{ justify-content: flex-end; }}
+    .sort-button:hover, .sort-button:focus-visible {{ color: #f6c85f; outline: none; }}
+    .sort-indicator {{ width: 1em; color: #526077; text-align: center; }}
+    th[aria-sort]:not([aria-sort="none"]) .sort-indicator {{ color: #f6c85f; }}
     tbody tr {{ cursor: pointer; transition: background .15s ease; }}
     tbody tr:hover, tbody tr:focus {{ outline: none; background: #1a2434; }}
     tbody tr:last-child td {{ border-bottom: 0; }}
@@ -133,14 +145,14 @@ def _render_index(runs: list[dict[str, str]]) -> str:
       <table>
         <thead>
           <tr>
-            <th>Run</th>
-            <th>Created</th>
-            <th>Prompt</th>
-            <th>Tool</th>
-            <th>Model(s)</th>
-            <th class="number">Total cost</th>
-            <th class="number">Total tokens</th>
-            <th class="number">Time taken</th>
+            <th scope="col" aria-sort="none"><button class="sort-button" type="button">Run <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+            <th scope="col" aria-sort="descending"><button class="sort-button" type="button">Created <span class="sort-indicator" aria-hidden="true">↓</span></button></th>
+            <th scope="col" aria-sort="none"><button class="sort-button" type="button">Prompt <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+            <th scope="col" aria-sort="none"><button class="sort-button" type="button">Tool <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+            <th scope="col" aria-sort="none"><button class="sort-button" type="button">Model(s) <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+            <th scope="col" class="number" data-sort-type="number" aria-sort="none"><button class="sort-button" type="button">Total cost <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+            <th scope="col" class="number" data-sort-type="number" aria-sort="none"><button class="sort-button" type="button">Total tokens <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+            <th scope="col" class="number" data-sort-type="number" aria-sort="none"><button class="sort-button" type="button">Time taken <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
           </tr>
         </thead>
         <tbody>
@@ -150,6 +162,37 @@ def _render_index(runs: list[dict[str, str]]) -> str:
     </div>
   </main>
   <script>
+    const table = document.querySelector("table");
+    const tbody = table.tBodies[0];
+    for (const button of table.querySelectorAll(".sort-button")) {{
+      button.addEventListener("click", () => {{
+        const header = button.closest("th");
+        const column = Array.from(header.parentElement.children).indexOf(header);
+        const direction = header.getAttribute("aria-sort") === "ascending" ? "descending" : "ascending";
+        const numeric = header.dataset.sortType === "number";
+
+        const rows = Array.from(tbody.rows);
+        rows.sort((left, right) => {{
+          const leftValue = left.cells[column].dataset.sortValue;
+          const rightValue = right.cells[column].dataset.sortValue;
+          if (!leftValue) return rightValue ? 1 : 0;
+          if (!rightValue) return -1;
+          const comparison = numeric
+            ? Number(leftValue) - Number(rightValue)
+            : leftValue.localeCompare(rightValue, undefined, {{ numeric: true, sensitivity: "base" }});
+          return direction === "ascending" ? comparison : -comparison;
+        }});
+        tbody.append(...rows);
+
+        for (const otherHeader of table.tHead.rows[0].cells) {{
+          otherHeader.setAttribute("aria-sort", "none");
+          otherHeader.querySelector(".sort-indicator").textContent = "↕";
+        }}
+        header.setAttribute("aria-sort", direction);
+        button.querySelector(".sort-indicator").textContent = direction === "ascending" ? "↑" : "↓";
+      }});
+    }}
+
     for (const row of document.querySelectorAll("tr[data-href]")) {{
       const open = () => {{ window.location.assign(row.dataset.href); }};
       row.addEventListener("click", (event) => {{
