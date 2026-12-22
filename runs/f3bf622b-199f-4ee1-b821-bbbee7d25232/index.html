@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ASCENT — Elevator Simulator</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%228%22%20fill%3D%22%230f172a%22/%3E%3Cpath%20d%3D%22M10%2022V10h3v12zm5%200V7h3v15zm5%200V12h3v10z%22%20fill%3D%22%2338bdf8%22/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="30" height="30">
+              <rect width="32" height="32" rx="8" fill="rgba(56,189,248,0.12)" stroke="rgba(56,189,248,0.35)" />
+              <path d="M9 23V12h3v11zm5.5 0V7h3v16zm5.5 0v-8h3v8z" fill="#38bdf8" />
+            </svg>
+          </div>
+          <div>
+            <h1>ASCENT</h1>
+            <p>Elevator Dispatch Simulator</p>
+          </div>
+        </div>
+
+        <div class="topbar-controls">
+          <div class="clock-box">
+            <span class="status-dot running" id="status-dot"></span>
+            <span id="sim-clock" class="mono">00:00.0</span>
+            <span id="run-state" class="state-pill">RUNNING</span>
+          </div>
+          <button id="btn-pause" class="btn btn-primary">Pause</button>
+          <div class="speed-group" id="speed-group" role="group" aria-label="Simulation speed">
+            <button class="speed-btn active" data-speed="1">1×</button>
+            <button class="speed-btn" data-speed="2">2×</button>
+            <button class="speed-btn" data-speed="4">4×</button>
+            <button class="speed-btn" data-speed="8">8×</button>
+          </div>
+          <button id="btn-sound" class="btn btn-sound active" title="Toggle arrival chime" aria-label="Toggle arrival chime">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 5 6 9H2v6h4l5 4V5z" />
+              <path class="sound-waves" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" />
+            </svg>
+          </button>
+          <button id="btn-reset" class="btn">Reset</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="building-card panel">
+          <div class="building-toolbar">
+            <div class="legend">
+              <span class="legend-item"><span class="dot dot-hall"></span> Hall call</span>
+              <span class="legend-item"><span class="dot dot-cabin"></span> Cabin stop</span>
+              <span class="legend-item hint">Click floor label or shaft to send selected car · keys 0–9 · Space pause</span>
+            </div>
+            <div class="selected-chip" id="selected-chip">Selected: Car 0</div>
+          </div>
+
+          <div class="building-scroll">
+            <div class="building-stack" id="building-stack">
+              <div class="building" id="building"></div>
+              <div class="cabin-panels" id="cabin-panels"></div>
+            </div>
+          </div>
+        </section>
+
+        <aside class="sidebar">
+          <section class="panel traffic-panel">
+            <div class="panel-head">
+              <h2>Traffic Generator</h2>
+              <div class="auto-switch-wrap">
+                <span class="subtle">Auto</span>
+                <label class="switch" title="Toggle automatic hall calls">
+                  <input type="checkbox" id="chk-auto" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+            <div class="traffic-sub">
+              <div class="seg-group" id="rate-group">
+                <button class="seg-btn" data-rate="calm">Calm</button>
+                <button class="seg-btn active" data-rate="normal">Normal</button>
+                <button class="seg-btn" data-rate="rush">Rush</button>
+              </div>
+              <button class="btn btn-scenario compact-btn" id="btn-burst">Burst ×10</button>
+            </div>
+            <div class="scenario-grid">
+              <button class="btn btn-scenario" id="btn-random">Random Call</button>
+              <button class="btn btn-scenario" data-scenario="morning">Morning Rush</button>
+              <button class="btn btn-scenario" data-scenario="evening">Evening Exit</button>
+              <button class="btn btn-scenario" data-scenario="lunch">Lunch Shuffle</button>
+            </div>
+          </section>
+
+          <section class="panel metrics-panel">
+            <div class="panel-head">
+              <h2>Live Telemetry</h2>
+              <span class="subtle mono" id="strategy-tag">LOOK + ETA dispatch</span>
+            </div>
+            <div class="stats-grid">
+              <div class="stat">
+                <span class="stat-val" id="m-rides">0</span>
+                <span class="stat-label">Rides completed</span>
+              </div>
+              <div class="stat">
+                <span class="stat-val" id="m-wait">0.0s</span>
+                <span class="stat-label">Avg wait</span>
+              </div>
+              <div class="stat">
+                <span class="stat-val" id="m-ride">0.0s</span>
+                <span class="stat-label">Avg ride</span>
+              </div>
+              <div class="stat">
+                <span class="stat-val" id="m-active">0</span>
+                <span class="stat-label">Active hall calls</span>
+              </div>
+              <div class="stat">
+                <span class="stat-val" id="m-pax">0</span>
+                <span class="stat-label">Passengers riding</span>
+              </div>
+              <div class="stat">
+                <span class="stat-val" id="m-dist">0</span>
+                <span class="stat-label">Floors traveled</span>
+              </div>
+            </div>
+            <div class="chart-box">
+              <div class="chart-caption">Rides completed per sim-second (rolling)</div>
+              <canvas id="throughput-canvas"></canvas>
+            </div>
+          </section>
+
+          <section class="panel fleet-panel">
+            <div class="panel-head">
+              <h2>Fleet Status</h2>
+              <span class="subtle mono" id="fleet-summary"></span>
+            </div>
+            <div class="fleet-list" id="fleet-list"></div>
+          </section>
+
+          <section class="panel log-panel">
+            <div class="panel-head">
+              <h2>Event Log</h2>
+              <button id="btn-clear-log" class="btn-link">Clear</button>
+            </div>
+            <div class="log-list" id="log-list"></div>
+          </section>
+        </aside>
+      </main>
+    </div>
+
+    <script type="module" src="./script.ts"></script>
+  </body>
+</html>

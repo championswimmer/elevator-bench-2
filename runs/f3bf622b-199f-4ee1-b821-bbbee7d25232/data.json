@@ -1,0 +1,102 @@
+{
+  "id": "f3bf622b-199f-4ee1-b821-bbbee7d25232",
+  "created_at": "2026-12-22T18:24:16.668Z",
+  "folder": "/home/championswimmer/Development/LLM/elevator-bench-2/runs/f3bf622b-199f-4ee1-b821-bbbee7d25232",
+  "prompt": {
+    "type": "abstract",
+    "source": "seed/PROMPT-abstract.md"
+  },
+  "harness": "kimi-code",
+  "notes": "kimi latest flash model",
+  "analysis": {
+    "analysed_at": "2026-12-22T18:47:05.815Z",
+    "harness": "kimi-code",
+    "session_files": [
+      "/home/championswimmer/.kimi-code/sessions/wd_elevator-bench-2_0f84d6d09a43/session_2c7d2993-aac9-449c-ac93-530cd7a02cc4/agents/main/wire.jsonl",
+      "/home/championswimmer/.kimi-code/sessions/wd_elevator-bench-2_0f84d6d09a43/session_7b9ab448-c22e-407c-b6ce-de336ac15a1e/agents/main/wire.jsonl"
+    ],
+    "models_used": [
+      "k3.2-flash"
+    ],
+    "timing": {
+      "start_time": "2026-12-22T18:25:05.142Z",
+      "end_time": "2026-12-22T18:39:09.641Z",
+      "duration_seconds": 844.499,
+      "duration_hms": "00:14:04",
+      "duration_human": "14m 4s"
+    },
+    "tokens": {
+      "input": 125547,
+      "output": 104694,
+      "cache_read": 3969469,
+      "cache_write": 0,
+      "reasoning": 0,
+      "total": 4199710
+    },
+    "calls": 49,
+    "stats": {
+      "turns": 3,
+      "tool_calls": 75,
+      "tool_calls_errored": 14,
+      "tool_call_error_rate_pct": 18.67,
+      "llm_calls": {
+        "main": 49,
+        "subagent": 0,
+        "total": 49
+      }
+    },
+    "cost": {
+      "total_usd": 3.137892,
+      "complete": true,
+      "sources": [
+        "estimated"
+      ],
+      "unknown_models": []
+    },
+    "by_model": {
+      "k3.2-flash": {
+        "model": "k3.2-flash",
+        "provider": null,
+        "calls": 49,
+        "main_calls": 49,
+        "subagent_calls": 0,
+        "tokens": {
+          "input": 125547,
+          "output": 104694,
+          "cache_read": 3969469,
+          "cache_write": 0,
+          "reasoning": 0,
+          "total": 4199710
+        },
+        "cost_usd": 3.137892,
+        "cost_source": "estimated",
+        "reported_cost_usd": null,
+        "extra": {}
+      }
+    },
+    "source": {
+      "js": {
+        "files": 7,
+        "lines": 1850
+      },
+      "css": {
+        "files": 1,
+        "lines": 1264
+      },
+      "html": {
+        "files": 1,
+        "lines": 157
+      },
+      "total": {
+        "files": 9,
+        "lines": 3271
+      }
+    },
+    "extra": {
+      "session_ids": [
+        "session_2c7d2993-aac9-449c-ac93-530cd7a02cc4",
+        "session_7b9ab448-c22e-407c-b6ce-de336ac15a1e"
+      ]
+    }
+  }
+}
