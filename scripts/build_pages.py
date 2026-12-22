@@ -130,14 +130,14 @@ def _render_rows(run: dict[str, Any]) -> str:
         </tr>"""
 
     return f"""        <tr class="run-row" tabindex="0" data-run-row data-run-id="{run_id}" aria-expanded="false">
-          <td data-sort-value="{html.escape(run["id"], quote=True)}"><a href="./runs/{html.escape(run["id"], quote=True)}/dist/">{html.escape(run["id"])}</a></td>
+          <td data-sort-value="{html.escape(run["id"], quote=True)}"><a class="run-link" href="./runs/{html.escape(run["id"], quote=True)}/dist/"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span>{html.escape(run["id"])}</span></a></td>
           <td data-sort-value="{html.escape(run["created_at"], quote=True)}">{html.escape(run["created_at"])}</td>
           <td data-sort-value="{html.escape(run["prompt"], quote=True)}">{html.escape(run["prompt"])}</td>
           <td data-sort-value="{html.escape(run["harness"], quote=True)}">{html.escape(run["harness"])}</td>
           <td data-sort-value="{html.escape(run["models"], quote=True)}">{html.escape(run["models"])}</td>
           <td class="number" data-sort-value="{html.escape(run["cost_sort"], quote=True)}">{html.escape(run["cost"])}</td>
           <td class="number" data-sort-value="{html.escape(run["tokens_sort"], quote=True)}">{html.escape(run["tokens"])}</td>
-          <td class="number" data-sort-value="{html.escape(run["duration_sort"], quote=True)}">{html.escape(run["duration"])}</td>
+          <td class="number" data-sort-value="{html.escape(run["duration_sort"], quote=True)}"><span class="duration-content"><span>{html.escape(run["duration"])}</span><i class="bi bi-chevron-right expand-chevron" aria-hidden="true"></i></span></td>
         </tr>
 {model_rows}"""
 
@@ -152,6 +152,7 @@ def _render_index(runs: list[dict[str, Any]]) -> str:
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Elevator Bench Runs</title>
   <style>
+    @import url("https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css");
     :root {{ color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }}
     * {{ box-sizing: border-box; }}
     body {{ margin: 0; min-height: 100vh; background: #0b1018; color: #e8edf5; }}
@@ -178,7 +179,13 @@ def _render_index(runs: list[dict[str, Any]]) -> str:
     .model-name {{ color: #dce5f2; font-family: ui-monospace, SFMono-Regular, monospace; }}
     .detail-empty {{ padding-left: 32px; color: #7f8da2; }}
     a {{ color: #f6c85f; text-decoration: none; font-family: ui-monospace, SFMono-Regular, monospace; }}
+    .run-link {{ display: inline-flex; align-items: center; gap: 8px; }}
+    .run-link .bi {{ font-size: .9em; }}
     .number {{ text-align: right; font-variant-numeric: tabular-nums; }}
+    .duration-content {{ display: inline-flex; align-items: center; justify-content: flex-end; gap: 12px; width: 100%; }}
+    .expand-chevron {{ color: #708096; font-size: .8rem; transition: transform .15s ease, color .15s ease; }}
+    .run-row:hover .expand-chevron, .run-row:focus .expand-chevron {{ color: #f6c85f; }}
+    .run-row[aria-expanded="true"] .expand-chevron {{ color: #f6c85f; transform: rotate(90deg); }}
     .empty {{ padding: 24px; color: #97a3b6; }}
   </style>
 </head>
