@@ -1,0 +1,119 @@
+{
+  "id": "38e052c9-dc04-492b-b9ba-aae7340d005d",
+  "created_at": "2026-12-22T03:11:59.809Z",
+  "folder": "/home/championswimmer/Development/LLM/elevator-bench-2/runs/38e052c9-dc04-492b-b9ba-aae7340d005d",
+  "prompt": {
+    "type": "abstract",
+    "source": "seed/PROMPT-abstract.md"
+  },
+  "harness": "pi-coding-agent",
+  "notes": "first pi run with multi model orchestrator",
+  "analysis": {
+    "analysed_at": "2026-12-22T03:19:24.075Z",
+    "harness": "pi-coding-agent",
+    "session_files": [
+      "/home/championswimmer/.pi/agent/sessions/--home-championswimmer-Development-LLM-elevator-bench-2-runs-38e052c9-dc04-492b-b9ba-aae7340d005d--/2026-12-22T03-12-24-623Z_01a29bbc-642f-7089-be21-9d236f9fccc8.jsonl",
+      "/home/championswimmer/.pi/agent/sessions/--home-championswimmer-Development-LLM-elevator-bench-2-runs-38e052c9-dc04-492b-b9ba-aae7340d005d--/2026-12-22T03-13-15-755Z_01a29bbd-2beb-7089-be21-9d24b0db6f1b.jsonl"
+    ],
+    "models_used": [
+      "gpt-6.2-sol",
+      "mai-code-2",
+      "openai/gpt-oss-120b"
+    ],
+    "timing": {
+      "start_time": "2026-12-22T03:12:24.623Z",
+      "end_time": "2026-12-22T03:18:58.454Z",
+      "duration_seconds": 393.831,
+      "duration_hms": "00:06:34",
+      "duration_human": "6m 34s"
+    },
+    "tokens": {
+      "input": 107707,
+      "output": 24184,
+      "cache_read": 580606,
+      "cache_write": 0,
+      "reasoning": 3808,
+      "total": 712497
+    },
+    "calls": 53,
+    "stats": {
+      "turns": 3,
+      "tool_calls": 41,
+      "tool_calls_errored": 2,
+      "tool_call_error_rate_pct": 4.88,
+      "llm_calls": {
+        "main": 34,
+        "subagent": 19,
+        "total": 53
+      }
+    },
+    "cost": {
+      "total_usd": 0.250257,
+      "complete": true,
+      "sources": [
+        "reported"
+      ],
+      "unknown_models": []
+    },
+    "by_model": {
+      "gpt-6.2-sol": {
+        "model": "gpt-6.2-sol",
+        "provider": "openai-codex",
+        "calls": 9,
+        "main_calls": 9,
+        "subagent_calls": 0,
+        "tokens": {
+          "input": 11571,
+          "output": 382,
+          "cache_read": 66558,
+          "cache_write": 0,
+          "reasoning": 0,
+          "total": 78511
+        },
+        "cost_usd": 0.033618,
+        "cost_source": "reported",
+        "reported_cost_usd": 0.033618,
+        "extra": {}
+      },
+      "mai-code-2": {
+        "model": "mai-code-2",
+        "provider": "github-copilot",
+        "calls": 25,
+        "main_calls": 25,
+        "subagent_calls": 0,
+        "tokens": {
+          "input": 73239,
+          "output": 21454,
+          "cache_read": 511872,
+          "cache_write": 0,
+          "reasoning": 3075,
+          "total": 606565
+        },
+        "cost_usd": 0.206103,
+        "cost_source": "reported",
+        "reported_cost_usd": 0.206103,
+        "extra": {}
+      },
+      "openai/gpt-oss-120b": {
+        "model": "openai/gpt-oss-120b",
+        "provider": "openrouter",
+        "calls": 19,
+        "main_calls": 0,
+        "subagent_calls": 19,
+        "tokens": {
+          "input": 22897,
+          "output": 2348,
+          "cache_read": 2176,
+          "cache_write": 0,
+          "reasoning": 733,
+          "total": 27421
+        },
+        "cost_usd": 0.010537,
+        "cost_source": "reported",
+        "reported_cost_usd": 0.010537,
+        "extra": {}
+      }
+    },
+    "extra": {}
+  }
+}
