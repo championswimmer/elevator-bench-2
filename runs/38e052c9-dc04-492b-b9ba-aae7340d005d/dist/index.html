@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#17232b" />
+    <title>Vertex — Elevator Operations</title>
+    
+  <link rel="stylesheet" crossorigin href="./index-cxyvqha7.css"><script type="module" crossorigin src="./index-dd3mfsr1.js"></script></head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Vertex elevator operations home">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span><strong>VERTEX</strong><small>BUILDING SYSTEMS</small></span>
+        </a>
+        <div class="site-status"><span class="pulse-dot"></span><span>All systems operational</span></div>
+        <div class="topbar-right">
+          <span class="building-name">North Tower <small>• 10 floors</small></span>
+          <button class="icon-button" id="reset-top" title="Reset simulation" aria-label="Reset simulation">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M20 20v-6h-6M5.2 15a7 7 0 0 0 11.9 2.1L20 14M4 10l2.9-3.1A7 7 0 0 1 18.8 9"/></svg>
+          </button>
+          <span class="avatar" aria-hidden="true">OP</span>
+        </div>
+      </header>
+
+      <main>
+        <section class="page-heading">
+          <div>
+            <p class="eyebrow">LIVE OPERATIONS</p>
+            <h1>Elevator control center</h1>
+            <p class="lede">Monitor movement, dispatch calls, and manage every car in real time.</p>
+          </div>
+          <div class="time-block"><span id="system-time">--:--:--</span><small>LOCAL BUILDING TIME</small></div>
+        </section>
+
+        <section class="metrics" aria-label="Simulation metrics">
+          <article class="metric"><span class="metric-icon orange" aria-hidden="true">↕</span><div><span class="metric-label">ACTIVE CARS</span><strong id="active-cars">0<span>/4</span></strong></div><span class="metric-note" id="active-note">Standing by</span></article>
+          <article class="metric"><span class="metric-icon blue" aria-hidden="true">⌁</span><div><span class="metric-label">COMPLETED TRIPS</span><strong id="trip-count">0</strong></div><span class="metric-note">This session</span></article>
+          <article class="metric"><span class="metric-icon green" aria-hidden="true">◷</span><div><span class="metric-label">AVG. WAIT</span><strong id="average-wait">0.0<span>s</span></strong></div><span class="metric-note good">● Optimal</span></article>
+          <article class="metric metric-service"><span class="metric-icon dark" aria-hidden="true">✓</span><div><span class="metric-label">SERVICE STATUS</span><strong>Online</strong></div><span class="metric-note good">100% uptime</span></article>
+        </section>
+
+        <section class="workspace">
+          <div class="building-card panel">
+            <div class="panel-header">
+              <div><h2>Building overview</h2><p>Live car position & floor calls</p></div>
+              <div class="view-status"><span class="pulse-dot"></span> LIVE</div>
+            </div>
+            <div class="shaft-toolbar">
+              <span><i class="legend-line"></i> SHAFT ACTIVITY</span>
+              <span class="shaft-key"><i class="key-dot moving"></i> Moving <i class="key-dot idle"></i> Idle <i class="key-dot door"></i> Doors open</span>
+            </div>
+            <div class="building-wrap">
+              <div class="floor-labels" id="floor-labels" aria-hidden="true"></div>
+              <div class="shaft-group" id="shaft-group" aria-label="Live elevator shafts"></div>
+            </div>
+            <div class="building-footer"><span><b>CALL A CAR</b> Use the up / down buttons beside each floor.</span><span>Floor 0 <i>↑</i> Floor 9</span></div>
+          </div>
+
+          <aside class="control-column">
+            <section class="car-panel panel">
+              <div class="panel-header compact"><div><h2>Car controls</h2><p>Select a car to send it to a floor.</p></div><span class="car-count">04 CARS</span></div>
+              <div class="car-selector" id="car-selector" role="tablist" aria-label="Select elevator"></div>
+              <div class="car-inspector" id="car-inspector">
+                <div class="inspector-top">
+                  <div><span class="micro-label">CURRENT FLOOR</span><div class="floor-readout" id="selected-floor">00</div></div>
+                  <div class="inspector-state"><span class="status-pill" id="selected-state"><i></i> Idle</span><span id="selected-destination">No destination</span></div>
+                </div>
+                <div class="door-indicator"><span id="door-text">DOORS CLOSED</span><span class="door-graphic" id="door-graphic"><i></i><i></i></span></div>
+                <div class="destination-label"><span>SELECT DESTINATION</span><small>Inside controls</small></div>
+                <div class="floor-keypad" id="floor-keypad" aria-label="Destination floor controls"></div>
+              </div>
+            </section>
+
+            <section class="dispatch-panel panel">
+              <div class="panel-header compact"><div><h2>Dispatch queue</h2><p>Pending hall calls</p></div><span class="queue-badge" id="queue-badge">0</span></div>
+              <div class="queue-list" id="queue-list"><div class="queue-empty"><span>✓</span><div><b>No pending calls</b><small>The dispatch system is clear.</small></div></div></div>
+              <div class="simulation-controls">
+                <button id="pause-button" class="primary-control" type="button"><span id="pause-icon">Ⅱ</span><span id="pause-label">Pause simulation</span></button>
+                <div class="speed-control"><span>SPEED</span><button type="button" data-speed="0.5">0.5×</button><button type="button" data-speed="1" class="selected">1×</button><button type="button" data-speed="2">2×</button></div>
+              </div>
+            </section>
+          </aside>
+        </section>
+
+        <footer class="page-footer"><span><span class="pulse-dot"></span> Simulator connected · Nearest-car dispatch</span><span>VERTEX OS <b>v2.4</b></span></footer>
+      </main>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    
+  </body>
+</html>

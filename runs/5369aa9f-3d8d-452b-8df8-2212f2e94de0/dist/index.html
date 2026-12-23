@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Elevator Simulator</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23151b26'/%3E%3Cpath d='M8 2l3 4H5zM8 14l-3-4h6z' fill='%23ffb648'/%3E%3C/svg%3E" />
+    
+  <link rel="stylesheet" crossorigin href="./index-6wesbssg.css"><script type="module" crossorigin src="./index-x9p0fbd0.js"></script></head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <h1>Elevator Simulator</h1>
+        <p id="summary"></p>
+      </div>
+      <div class="controls">
+        <output id="clock" class="clock" aria-label="Simulation time">00:00</output>
+        <button id="pause" type="button" aria-pressed="false" title="Pause or resume (Space)">Pause</button>
+        <div class="segmented" role="group" aria-label="Simulation speed">
+          <button type="button" data-speed="0.5">0.5×</button>
+          <button type="button" data-speed="1">1×</button>
+          <button type="button" data-speed="2">2×</button>
+          <button type="button" data-speed="4">4×</button>
+          <button type="button" data-speed="8">8×</button>
+        </div>
+        <button id="reset" type="button" title="Reset the building (R)">Reset</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="card building-card" aria-labelledby="building-title">
+        <h2 id="building-title">Building</h2>
+        <div id="building" class="tower"></div>
+      </section>
+
+      <section class="card cars-card" aria-labelledby="cars-title">
+        <h2 id="cars-title">Inside the cars</h2>
+        <div id="panels" class="panels"></div>
+      </section>
+
+      <aside class="side">
+        <section class="card">
+          <h2>Passenger traffic</h2>
+          <label class="switch"><input id="traffic-on" type="checkbox" /> Auto traffic <kbd>T</kbd></label>
+          <label class="field">
+            <span>Pattern</span>
+            <select id="traffic-pattern">
+              <option value="mixed">Mixed, between all floors</option>
+              <option value="up-peak">Morning rush, up from ground</option>
+              <option value="down-peak">Evening rush, down to ground</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Arrivals <em id="traffic-rate-label"></em></span>
+            <input id="traffic-rate" type="range" min="4" max="60" step="2" value="20" />
+          </label>
+          <button id="burst" type="button" class="wide">Add 8 passengers now</button>
+        </section>
+
+        <section class="card">
+          <h2>Performance</h2>
+          <div id="metrics" class="metrics"></div>
+          <h4>Recent response times</h4>
+          <div id="spark" class="spark"></div>
+        </section>
+
+        <section class="card">
+          <h2>Pending hall calls</h2>
+          <ul id="call-queue" class="call-queue"></ul>
+        </section>
+
+        <section class="card">
+          <h2>Event log</h2>
+          <ol id="event-log" class="event-log"></ol>
+        </section>
+      </aside>
+    </main>
+
+    
+  </body>
+</html>

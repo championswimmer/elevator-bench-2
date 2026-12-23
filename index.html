@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Elevator Bench Runs</title>
+  <style>
+    @import url("https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css");
+    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: #0b1018; color: #e8edf5; }
+    main { width: min(1400px, 100%); margin: 0 auto; padding: 48px 24px; }
+    h1 { margin: 0; font-size: clamp(2rem, 5vw, 4rem); letter-spacing: -.05em; }
+    .lede { color: #97a3b6; margin: 10px 0 32px; }
+    .table-wrap { overflow-x: auto; border: 1px solid #283244; border-radius: 14px; background: #111824; }
+    table { width: 100%; border-collapse: collapse; min-width: 1150px; }
+    th, td { padding: 14px 16px; border-bottom: 1px solid #283244; text-align: left; }
+    th { color: #9aa7ba; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; background: #0e1520; }
+    .sort-button { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0; padding: 0; border: 0; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; background: transparent; cursor: pointer; }
+    .number .sort-button { justify-content: flex-end; }
+    .sort-button:hover, .sort-button:focus-visible { color: #f6c85f; outline: none; }
+    .sort-indicator { width: 1em; color: #526077; text-align: center; }
+    th[aria-sort]:not([aria-sort="none"]) .sort-indicator { color: #f6c85f; }
+    .run-row { cursor: pointer; transition: background .15s ease; }
+    .run-row:hover, .run-row:focus { outline: none; background: #1a2434; }
+    .run-row[aria-expanded="true"] { background: #192334; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .model-detail-row { background: #0e1520; color: #aeb8c8; }
+    .model-detail-row td { padding-top: 10px; padding-bottom: 10px; font-size: .86rem; }
+    .detail-prefix { color: #708096; }
+    .detail-stat { color: #e8edf5; font-variant-numeric: tabular-nums; }
+    .model-name { color: #dce5f2; font-family: ui-monospace, SFMono-Regular, monospace; }
+    .detail-empty { padding-left: 32px; color: #7f8da2; }
+    a { color: #f6c85f; text-decoration: none; font-family: ui-monospace, SFMono-Regular, monospace; }
+    .run-link { display: inline-flex; align-items: center; gap: 8px; }
+    .run-link .bi { font-size: .9em; }
+    .number { text-align: right; font-variant-numeric: tabular-nums; }
+    .duration-content { display: inline-flex; align-items: center; justify-content: flex-end; gap: 12px; width: 100%; }
+    .expand-chevron { color: #708096; font-size: .8rem; transition: transform .15s ease, color .15s ease; }
+    .run-row:hover .expand-chevron, .run-row:focus .expand-chevron { color: #f6c85f; }
+    .run-row[aria-expanded="true"] .expand-chevron { color: #f6c85f; transform: rotate(90deg); }
+    .empty { padding: 24px; color: #97a3b6; }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="lede">ELEVATOR-BENCH-2 / BENCHMARK RESULTS</p>
+    <h1>Run gallery</h1>
+    <p class="lede">14 benchmark runs. Click a UUID to open the simulator, or click its row for the per-model breakdown.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort="none"><button class="sort-button" type="button">Run <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+            <th scope="col" aria-sort="descending"><button class="sort-button" type="button">Created <span class="sort-indicator" aria-hidden="true">↓</span></button></th>
+            <th scope="col" aria-sort="none"><button class="sort-button" type="button">Prompt <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+            <th scope="col" aria-sort="none"><button class="sort-button" type="button">Tool <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+            <th scope="col" aria-sort="none"><button class="sort-button" type="button">Model(s) <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+            <th scope="col" class="number" data-sort-type="number" aria-sort="none"><button class="sort-button" type="button">Total cost <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+            <th scope="col" class="number" data-sort-type="number" aria-sort="none"><button class="sort-button" type="button">Total tokens <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+            <th scope="col" class="number" data-sort-type="number" aria-sort="none"><button class="sort-button" type="button">LOC <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+            <th scope="col" class="number" data-sort-type="number" aria-sort="none"><button class="sort-button" type="button">Time taken <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+          </tr>
+        </thead>
+        <tbody>
+        <tr class="run-row" tabindex="0" data-run-row data-run-id="a7259423-73c0-4571-a485-667cc2cca51d" aria-expanded="false">
+          <td data-sort-value="a7259423-73c0-4571-a485-667cc2cca51d"><a class="run-link" href="./runs/a7259423-73c0-4571-a485-667cc2cca51d/dist/"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span>a7259423-73c0-4571-a485-667cc2cca51d</span></a></td>
+          <td data-sort-value="2026-12-22T23:07:13.320Z">2026-12-22T23:07:13.320Z</td>
+          <td data-sort-value="specific">specific</td>
+          <td data-sort-value="codex">codex</td>
+          <td data-sort-value="codex-auto-review, gpt-6.2-sol">codex-auto-review, gpt-6.2-sol</td>
+          <td class="number" data-sort-value="0.528875">$0.5289</td>
+          <td class="number" data-sort-value="1456511">1.46M</td>
+          <td class="number" data-sort-value="1094">1,094</td>
+          <td class="number" data-sort-value="607.742"><span class="duration-content"><span>10m 8s</span><i class="bi bi-chevron-right expand-chevron" aria-hidden="true"></i></span></td>
+        </tr>
+        <tr class="model-detail-row" data-parent-id="a7259423-73c0-4571-a485-667cc2cca51d" hidden>
+          <td><span class="detail-prefix">↳ Model</span></td>
+          <td><span class="detail-stat">4</span> calls</td>
+          <td></td>
+          <td></td>
+          <td class="model-name">codex-auto-review</td>
+          <td class="number">—</td>
+          <td class="number">91.8K</td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr class="model-detail-row" data-parent-id="a7259423-73c0-4571-a485-667cc2cca51d" hidden>
+          <td><span class="detail-prefix">↳ Model</span></td>
+          <td><span class="detail-stat">27</span> calls</td>
+          <td></td>
+          <td></td>
+          <td class="model-name">gpt-6.2-sol</td>
+          <td class="number">$0.5289</td>
+          <td class="number">1.36M</td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr class="run-row" tabindex="0" data-run-row data-run-id="001f0ae4-7cdd-4ed6-87c0-da4e6d6ae592" aria-expanded="false">
+          <td data-sort-value="001f0ae4-7cdd-4ed6-87c0-da4e6d6ae592"><a class="run-link" href="./runs/001f0ae4-7cdd-4ed6-87c0-da4e6d6ae592/dist/"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span>001f0ae4-7cdd-4ed6-87c0-da4e6d6ae592</span></a></td>
+          <td data-sort-value="2026-12-22T18:54:09.434Z">2026-12-22T18:54:09.434Z</td>
+          <td data-sort-value="abstract">abstract</td>
+          <td data-sort-value="kimi-code">kimi-code</td>
+          <td data-sort-value="k3.1-pro">k3.1-pro</td>
+          <td class="number" data-sort-value="0.651006">$0.6510</td>
+          <td class="number" data-sort-value="1074819">1.07M</td>
+          <td class="number" data-sort-value="980">980</td>
+          <td class="number" data-sort-value="633.431"><span class="duration-content"><span>10m 33s</span><i class="bi bi-chevron-right expand-chevron" aria-hidden="true"></i></span></td>
+        </tr>
+        <tr class="model-detail-row" data-parent-id="001f0ae4-7cdd-4ed6-87c0-da4e6d6ae592" hidden>
+          <td><span class="detail-prefix">↳ Model</span></td>
+          <td><span class="detail-stat">25</span> calls</td>
+          <td></td>
+          <td></td>
+          <td class="model-name">k3.1-pro</td>
+          <td class="number">$0.6510</td>
+          <td class="number">1.07M</td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr class="run-row" tabindex="0" data-run-row data-run-id="f3bf622b-199f-4ee1-b821-bbbee7d25232" aria-expanded="false">
+          <td data-sort-value="f3bf622b-199f-4ee1-b821-bbbee7d25232"><a class="run-link" href="./runs/f3bf622b-199f-4ee1-b821-bbbee7d25232/dist/"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span>f3bf622b-199f-4ee1-b821-bbbee7d25232</span></a></td>
+          <td data-sort-value="2026-12-22T18:24:16.668Z">2026-12-22T18:24:16.668Z</td>
+          <td data-sort-value="abstract">abstract</td>
+          <td data-sort-value="kimi-code">kimi-code</td>
+          <td data-sort-value="k3.2-flash">k3.2-flash</td>
+          <td class="number" data-sort-value="3.137892">$3.1379</td>
+          <td class="number" data-sort-value="4199710">4.20M</td>
+          <td class="number" data-sort-value="3271">3,271</td>
+          <td class="number" data-sort-value="844.499"><span class="duration-content"><span>14m 4s</span><i class="bi bi-chevron-right expand-chevron" aria-hidden="true"></i></span></td>
+        </tr>
+        <tr class="model-detail-row" data-parent-id="f3bf622b-199f-4ee1-b821-bbbee7d25232" hidden>
+          <td><span class="detail-prefix">↳ Model</span></td>
+          <td><span class="detail-stat">49</span> calls</td>
+          <td></td>
+          <td></td>
+          <td class="model-name">k3.2-flash</td>
+          <td class="number">$3.1379</td>
+          <td class="number">4.20M</td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr class="run-row" tabindex="0" data-run-row data-run-id="548b9869-717c-4632-9c90-a11fa7b4d485" aria-expanded="false">
+          <td data-sort-value="548b9869-717c-4632-9c90-a11fa7b4d485"><a class="run-link" href="./runs/548b9869-717c-4632-9c90-a11fa7b4d485/dist/"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span>548b9869-717c-4632-9c90-a11fa7b4d485</span></a></td>
+          <td data-sort-value="2026-12-22T04:28:28.255Z">2026-12-22T04:28:28.255Z</td>
+          <td data-sort-value="abstract">abstract</td>
+          <td data-sort-value="kimi-code">kimi-code</td>
+          <td data-sort-value="kimi-for-coding">kimi-for-coding</td>
+          <td class="number" data-sort-value="0.338535">$0.3385</td>
+          <td class="number" data-sort-value="1095995">1.10M</td>
+          <td class="number" data-sort-value="972">972</td>
+          <td class="number" data-sort-value="622.292"><span class="duration-content"><span>10m 22s</span><i class="bi bi-chevron-right expand-chevron" aria-hidden="true"></i></span></td>
+        </tr>
+        <tr class="model-detail-row" data-parent-id="548b9869-717c-4632-9c90-a11fa7b4d485" hidden>
+          <td><span class="detail-prefix">↳ Model</span></td>
+          <td><span class="detail-stat">31</span> calls</td>
+          <td></td>
+          <td></td>
+          <td class="model-name">kimi-for-coding</td>
+          <td class="number">$0.3385</td>
+          <td class="number">1.10M</td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr class="run-row" tabindex="0" data-run-row data-run-id="5369aa9f-3d8d-452b-8df8-2212f2e94de0" aria-expanded="false">
+          <td data-sort-value="5369aa9f-3d8d-452b-8df8-2212f2e94de0"><a class="run-link" href="./runs/5369aa9f-3d8d-452b-8df8-2212f2e94de0/dist/"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span>5369aa9f-3d8d-452b-8df8-2212f2e94de0</span></a></td>
+          <td data-sort-value="2026-12-22T04:25:15.702Z">2026-12-22T04:25:15.702Z</td>
+          <td data-sort-value="abstract">abstract</td>
+          <td data-sort-value="claude-code">claude-code</td>
+          <td data-sort-value="claude-sonnet-5-6">claude-sonnet-5-6</td>
+          <td class="number" data-sort-value="1.226681">$1.2267</td>
+          <td class="number" data-sort-value="1597280">1.60M</td>
+          <td class="number" data-sort-value="2208">2,208</td>
+          <td class="number" data-sort-value="519.798"><span class="duration-content"><span>8m 40s</span><i class="bi bi-chevron-right expand-chevron" aria-hidden="true"></i></span></td>
+        </tr>
+        <tr class="model-detail-row" data-parent-id="5369aa9f-3d8d-452b-8df8-2212f2e94de0" hidden>
+          <td><span class="detail-prefix">↳ Model</span></td>
+          <td><span class="detail-stat">16</span> calls</td>
+          <td></td>
+          <td></td>
+          <td class="model-name">claude-sonnet-5-6</td>
+          <td class="number">$1.2267</td>
+          <td class="number">1.60M</td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr class="run-row" tabindex="0" data-run-row data-run-id="27c21150-28e6-4f2f-9849-0c9890be8e0f" aria-expanded="false">
+          <td data-sort-value="27c21150-28e6-4f2f-9849-0c9890be8e0f"><a class="run-link" href="./runs/27c21150-28e6-4f2f-9849-0c9890be8e0f/dist/"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span>27c21150-28e6-4f2f-9849-0c9890be8e0f</span></a></td>
+          <td data-sort-value="2026-12-22T04:08:16.353Z">2026-12-22T04:08:16.353Z</td>
+          <td data-sort-value="abstract">abstract</td>
+          <td data-sort-value="claude-code">claude-code</td>
+          <td data-sort-value="claude-opus-5-6">claude-opus-5-6</td>
+          <td class="number" data-sort-value="1.750622">$1.7506</td>
+          <td class="number" data-sort-value="730823">730.8K</td>
+          <td class="number" data-sort-value="1379">1,379</td>
+          <td class="number" data-sort-value="402.609"><span class="duration-content"><span>6m 43s</span><i class="bi bi-chevron-right expand-chevron" aria-hidden="true"></i></span></td>
+        </tr>
+        <tr class="model-detail-row" data-parent-id="27c21150-28e6-4f2f-9849-0c9890be8e0f" hidden>
+          <td><span class="detail-prefix">↳ Model</span></td>
+          <td><span class="detail-stat">10</span> calls</td>
+          <td></td>
+          <td></td>
+          <td class="model-name">claude-opus-5-6</td>
+          <td class="number">$1.7506</td>
+          <td class="number">730.8K</td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr class="run-row" tabindex="0" data-run-row data-run-id="c00eb055-98ba-42ef-8774-cb2df5916c18" aria-expanded="false">
+          <td data-sort-value="c00eb055-98ba-42ef-8774-cb2df5916c18"><a class="run-link" href="./runs/c00eb055-98ba-42ef-8774-cb2df5916c18/dist/"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span>c00eb055-98ba-42ef-8774-cb2df5916c18</span></a></td>
+          <td data-sort-value="2026-12-22T03:17:00.882Z">2026-12-22T03:17:00.882Z</td>
+          <td data-sort-value="abstract">abstract</td>
+          <td data-sort-value="claude-code">claude-code</td>
+          <td data-sort-value="claude-sonnet-5-5">claude-sonnet-5-5</td>
+          <td class="number" data-sort-value="1.280833">$1.2808</td>
+          <td class="number" data-sort-value="1806553">1.81M</td>
+          <td class="number" data-sort-value="1620">1,620</td>
+          <td class="number" data-sort-value="564.407"><span class="duration-content"><span>9m 24s</span><i class="bi bi-chevron-right expand-chevron" aria-hidden="true"></i></span></td>
+        </tr>
+        <tr class="model-detail-row" data-parent-id="c00eb055-98ba-42ef-8774-cb2df5916c18" hidden>
+          <td><span class="detail-prefix">↳ Model</span></td>
+          <td><span class="detail-stat">19</span> calls</td>
+          <td></td>
+          <td></td>
+          <td class="model-name">claude-sonnet-5-5</td>
+          <td class="number">$1.2808</td>
+          <td class="number">1.81M</td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr class="run-row" tabindex="0" data-run-row data-run-id="38e052c9-dc04-492b-b9ba-aae7340d005d" aria-expanded="false">
+          <td data-sort-value="38e052c9-dc04-492b-b9ba-aae7340d005d"><a class="run-link" href="./runs/38e052c9-dc04-492b-b9ba-aae7340d005d/dist/"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span>38e052c9-dc04-492b-b9ba-aae7340d005d</span></a></td>
+          <td data-sort-value="2026-12-22T03:11:59.809Z">2026-12-22T03:11:59.809Z</td>
+          <td data-sort-value="abstract">abstract</td>
+          <td data-sort-value="pi-coding-agent">pi-coding-agent</td>
+          <td data-sort-value="gpt-6.2-sol, mai-code-2, openai/gpt-oss-120b">gpt-6.2-sol, mai-code-2, openai/gpt-oss-120b</td>
+          <td class="number" data-sort-value="0.250257">$0.2503</td>
+          <td class="number" data-sort-value="712497">712.5K</td>
+          <td class="number" data-sort-value="671">671</td>
+          <td class="number" data-sort-value="393.831"><span class="duration-content"><span>6m 34s</span><i class="bi bi-chevron-right expand-chevron" aria-hidden="true"></i></span></td>
+        </tr>
+        <tr class="model-detail-row" data-parent-id="38e052c9-dc04-492b-b9ba-aae7340d005d" hidden>
+          <td><span class="detail-prefix">↳ Model</span></td>
+          <td><span class="detail-stat">9</span> calls</td>
+          <td></td>
+          <td></td>
+          <td class="model-name">gpt-6.2-sol</td>
+          <td class="number">$0.0336</td>
+          <td class="number">78.5K</td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr class="model-detail-row" data-parent-id="38e052c9-dc04-492b-b9ba-aae7340d005d" hidden>
+          <td><span class="detail-prefix">↳ Model</span></td>
+          <td><span class="detail-stat">25</span> calls</td>
+          <td></td>
+          <td></td>
+          <td class="model-name">mai-code-2</td>
+          <td class="number">$0.2061</td>
+          <td class="number">606.6K</td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr class="model-detail-row" data-parent-id="38e052c9-dc04-492b-b9ba-aae7340d005d" hidden>
+          <td><span class="detail-prefix">↳ Model</span></td>
+          <td><span class="detail-stat">19</span> calls</td>
+          <td></td>
+          <td></td>
+          <td class="model-name">openai/gpt-oss-120b</td>
+          <td class="number">$0.0105</td>
+          <td class="number">27.4K</td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr class="run-row" tabindex="0" data-run-row data-run-id="4c1f4f82-9508-45e6-8a77-16270ba787ae" aria-expanded="false">
+          <td data-sort-value="4c1f4f82-9508-45e6-8a77-16270ba787ae"><a class="run-link" href="./runs/4c1f4f82-9508-45e6-8a77-16270ba787ae/dist/"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span>4c1f4f82-9508-45e6-8a77-16270ba787ae</span></a></td>
+          <td data-sort-value="2026-12-22T02:31:59.311Z">2026-12-22T02:31:59.311Z</td>
+          <td data-sort-value="abstract">abstract</td>
+          <td data-sort-value="codex">codex</td>
+          <td data-sort-value="codex-auto-review, gpt-6.2-sol">codex-auto-review, gpt-6.2-sol</td>
+          <td class="number" data-sort-value="0.414865">$0.4149</td>
+          <td class="number" data-sort-value="905980">906.0K</td>
+          <td class="number" data-sort-value="765">765</td>
+          <td class="number" data-sort-value="539.843"><span class="duration-content"><span>9m 0s</span><i class="bi bi-chevron-right expand-chevron" aria-hidden="true"></i></span></td>
+        </tr>
+        <tr class="model-detail-row" data-parent-id="4c1f4f82-9508-45e6-8a77-16270ba787ae" hidden>
+          <td><span class="detail-prefix">↳ Model</span></td>
+          <td><span class="detail-stat">4</span> calls</td>
+          <td></td>
+          <td></td>
+          <td class="model-name">codex-auto-review</td>
+          <td class="number">—</td>
+          <td class="number">87.4K</td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr class="model-detail-row" data-parent-id="4c1f4f82-9508-45e6-8a77-16270ba787ae" hidden>
+          <td><span class="detail-prefix">↳ Model</span></td>
+          <td><span class="detail-stat">21</span> calls</td>
+          <td></td>
+          <td></td>
+          <td class="model-name">gpt-6.2-sol</td>
+          <td class="number">$0.4149</td>
+          <td class="number">818.6K</td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr class="run-row" tabindex="0" data-run-row data-run-id="cb399696-05db-4237-9cda-12ca4fd9105a" aria-expanded="false">
+          <td data-sort-value="cb399696-05db-4237-9cda-12ca4fd9105a"><a class="run-link" href="./runs/cb399696-05db-4237-9cda-12ca4fd9105a/dist/"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span>cb399696-05db-4237-9cda-12ca4fd9105a</span></a></td>
+          <td data-sort-value="2026-12-22T02:08:37.242Z">2026-12-22T02:08:37.242Z</td>
+          <td data-sort-value="abstract">abstract</td>
+          <td data-sort-value="antigravity-cli">antigravity-cli</td>
+          <td data-sort-value="gemini-4-neon-medium">gemini-4-neon-medium</td>
+          <td class="number" data-sort-value="0.769303">$0.7693</td>
+          <td class="number" data-sort-value="478320">478.3K</td>
+          <td class="number" data-sort-value="2715">2,715</td>
+          <td class="number" data-sort-value="228.0"><span class="duration-content"><span>3m 48s</span><i class="bi bi-chevron-right expand-chevron" aria-hidden="true"></i></span></td>
+        </tr>
+        <tr class="model-detail-row" data-parent-id="cb399696-05db-4237-9cda-12ca4fd9105a" hidden>
+          <td><span class="detail-prefix">↳ Model</span></td>
+          <td><span class="detail-stat">13</span> calls</td>
+          <td></td>
+          <td></td>
+          <td class="model-name">gemini-4-neon-medium</td>
+          <td class="number">$0.7693</td>
+          <td class="number">478.3K</td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr class="run-row" tabindex="0" data-run-row data-run-id="d50431d8-b3f5-4d68-a7e5-798f814b7dfe" aria-expanded="false">
+          <td data-sort-value="d50431d8-b3f5-4d68-a7e5-798f814b7dfe"><a class="run-link" href="./runs/d50431d8-b3f5-4d68-a7e5-798f814b7dfe/dist/"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span>d50431d8-b3f5-4d68-a7e5-798f814b7dfe</span></a></td>
+          <td data-sort-value="2026-12-22T02:05:14.298Z">2026-12-22T02:05:14.298Z</td>
+          <td data-sort-value="abstract">abstract</td>
+          <td data-sort-value="codex">codex</td>
+          <td data-sort-value="gpt-6.1-terra">gpt-6.1-terra</td>
+          <td class="number" data-sort-value="0.049093">$0.0491</td>
+          <td class="number" data-sort-value="125924">125.9K</td>
+          <td class="number" data-sort-value="30">30</td>
+          <td class="number" data-sort-value="97.158"><span class="duration-content"><span>1m 37s</span><i class="bi bi-chevron-right expand-chevron" aria-hidden="true"></i></span></td>
+        </tr>
+        <tr class="model-detail-row" data-parent-id="d50431d8-b3f5-4d68-a7e5-798f814b7dfe" hidden>
+          <td><span class="detail-prefix">↳ Model</span></td>
+          <td><span class="detail-stat">6</span> calls</td>
+          <td></td>
+          <td></td>
+          <td class="model-name">gpt-6.1-terra</td>
+          <td class="number">$0.0491</td>
+          <td class="number">125.9K</td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr class="run-row" tabindex="0" data-run-row data-run-id="ca40167a-aa40-4507-bdac-21ca1b17fb7d" aria-expanded="false">
+          <td data-sort-value="ca40167a-aa40-4507-bdac-21ca1b17fb7d"><a class="run-link" href="./runs/ca40167a-aa40-4507-bdac-21ca1b17fb7d/dist/"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span>ca40167a-aa40-4507-bdac-21ca1b17fb7d</span></a></td>
+          <td data-sort-value="2026-12-21T09:59:50.287Z">2026-12-21T09:59:50.287Z</td>
+          <td data-sort-value="abstract">abstract</td>
+          <td data-sort-value="codex">codex</td>
+          <td data-sort-value="codex-auto-review, gpt-6.3-astra">codex-auto-review, gpt-6.3-astra</td>
+          <td class="number" data-sort-value="2.406855">$2.4069</td>
+          <td class="number" data-sort-value="2361445">2.36M</td>
+          <td class="number" data-sort-value="1087">1,087</td>
+          <td class="number" data-sort-value="732.161"><span class="duration-content"><span>12m 12s</span><i class="bi bi-chevron-right expand-chevron" aria-hidden="true"></i></span></td>
+        </tr>
+        <tr class="model-detail-row" data-parent-id="ca40167a-aa40-4507-bdac-21ca1b17fb7d" hidden>
+          <td><span class="detail-prefix">↳ Model</span></td>
+          <td><span class="detail-stat">9</span> calls</td>
+          <td></td>
+          <td></td>
+          <td class="model-name">codex-auto-review</td>
+          <td class="number">—</td>
+          <td class="number">270.9K</td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr class="model-detail-row" data-parent-id="ca40167a-aa40-4507-bdac-21ca1b17fb7d" hidden>
+          <td><span class="detail-prefix">↳ Model</span></td>
+          <td><span class="detail-stat">49</span> calls</td>
+          <td></td>
+          <td></td>
+          <td class="model-name">gpt-6.3-astra</td>
+          <td class="number">$2.4069</td>
+          <td class="number">2.09M</td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr class="run-row" tabindex="0" data-run-row data-run-id="a453bd83-34b5-45cb-87ce-a84fdfa81a45" aria-expanded="false">
+          <td data-sort-value="a453bd83-34b5-45cb-87ce-a84fdfa81a45"><a class="run-link" href="./runs/a453bd83-34b5-45cb-87ce-a84fdfa81a45/dist/"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span>a453bd83-34b5-45cb-87ce-a84fdfa81a45</span></a></td>
+          <td data-sort-value="2026-12-21T03:34:20.677Z">2026-12-21T03:34:20.677Z</td>
+          <td data-sort-value="abstract">abstract</td>
+          <td data-sort-value="copilot-cli">copilot-cli</td>
+          <td data-sort-value="mai-code-2">mai-code-2</td>
+          <td class="number" data-sort-value="0.142459">$0.1425</td>
+          <td class="number" data-sort-value="1300206">1.30M</td>
+          <td class="number" data-sort-value="1739">1,739</td>
+          <td class="number" data-sort-value="400.286"><span class="duration-content"><span>6m 40s</span><i class="bi bi-chevron-right expand-chevron" aria-hidden="true"></i></span></td>
+        </tr>
+        <tr class="model-detail-row" data-parent-id="a453bd83-34b5-45cb-87ce-a84fdfa81a45" hidden>
+          <td><span class="detail-prefix">↳ Model</span></td>
+          <td><span class="detail-stat">28</span> calls</td>
+          <td></td>
+          <td></td>
+          <td class="model-name">mai-code-2</td>
+          <td class="number">$0.1425</td>
+          <td class="number">1.30M</td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr class="run-row" tabindex="0" data-run-row data-run-id="17f120bd-a21d-4793-9d14-874aed62631f" aria-expanded="false">
+          <td data-sort-value="17f120bd-a21d-4793-9d14-874aed62631f"><a class="run-link" href="./runs/17f120bd-a21d-4793-9d14-874aed62631f/dist/"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span>17f120bd-a21d-4793-9d14-874aed62631f</span></a></td>
+          <td data-sort-value="2026-12-21T03:30:45.581Z">2026-12-21T03:30:45.581Z</td>
+          <td data-sort-value="abstract">abstract</td>
+          <td data-sort-value="antigravity-cli">antigravity-cli</td>
+          <td data-sort-value="gemini-4-neon-high, gemini-helium-high">gemini-4-neon-high, gemini-helium-high</td>
+          <td class="number" data-sort-value="0.895103">$0.8951</td>
+          <td class="number" data-sort-value="859251">859.3K</td>
+          <td class="number" data-sort-value="3538">3,538</td>
+          <td class="number" data-sort-value="341.0"><span class="duration-content"><span>5m 41s</span><i class="bi bi-chevron-right expand-chevron" aria-hidden="true"></i></span></td>
+        </tr>
+        <tr class="model-detail-row" data-parent-id="17f120bd-a21d-4793-9d14-874aed62631f" hidden>
+          <td><span class="detail-prefix">↳ Model</span></td>
+          <td><span class="detail-stat">3</span> calls</td>
+          <td></td>
+          <td></td>
+          <td class="model-name">gemini-4-neon-high</td>
+          <td class="number">$0.3331</td>
+          <td class="number">61.7K</td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr class="model-detail-row" data-parent-id="17f120bd-a21d-4793-9d14-874aed62631f" hidden>
+          <td><span class="detail-prefix">↳ Model</span></td>
+          <td><span class="detail-stat">11</span> calls</td>
+          <td></td>
+          <td></td>
+          <td class="model-name">gemini-helium-high</td>
+          <td class="number">$0.5620</td>
+          <td class="number">797.5K</td>
+          <td></td>
+          <td></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+  <script>
+    const table = document.querySelector("table");
+    const tbody = table.tBodies[0];
+    for (const button of table.querySelectorAll(".sort-button")) {
+      button.addEventListener("click", () => {
+        const header = button.closest("th");
+        const column = Array.from(header.parentElement.children).indexOf(header);
+        const direction = header.getAttribute("aria-sort") === "ascending" ? "descending" : "ascending";
+        const numeric = header.dataset.sortType === "number";
+
+        const rows = Array.from(tbody.querySelectorAll("[data-run-row]"));
+        const detailRows = Array.from(tbody.querySelectorAll(".model-detail-row"));
+        rows.sort((left, right) => {
+          const leftValue = left.cells[column].dataset.sortValue;
+          const rightValue = right.cells[column].dataset.sortValue;
+          if (!leftValue) return rightValue ? 1 : 0;
+          if (!rightValue) return -1;
+          const comparison = numeric
+            ? Number(leftValue) - Number(rightValue)
+            : leftValue.localeCompare(rightValue, undefined, { numeric: true, sensitivity: "base" });
+          return direction === "ascending" ? comparison : -comparison;
+        });
+        for (const row of rows) {
+          tbody.append(row);
+          tbody.append(...detailRows.filter(detail => detail.dataset.parentId === row.dataset.runId));
+        }
+
+        for (const otherHeader of table.tHead.rows[0].cells) {
+          otherHeader.setAttribute("aria-sort", "none");
+          otherHeader.querySelector(".sort-indicator").textContent = "↕";
+        }
+        header.setAttribute("aria-sort", direction);
+        button.querySelector(".sort-indicator").textContent = direction === "ascending" ? "↑" : "↓";
+      });
+    }
+
+    for (const row of document.querySelectorAll("[data-run-row]")) {
+      const toggle = () => {
+        const expanded = row.getAttribute("aria-expanded") === "true";
+        row.setAttribute("aria-expanded", String(!expanded));
+        for (const detail of tbody.querySelectorAll(`.model-detail-row[data-parent-id="${row.dataset.runId}"]`)) {
+          detail.hidden = expanded;
+        }
+      };
+      row.addEventListener("click", (event) => {
+        if (!event.target.closest("a")) toggle();
+      });
+      row.addEventListener("keydown", (event) => {
+        if (event.target.closest("a")) return;
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          toggle();
+        }
+      });
+    }
+  </script>
+</body>
+</html>
