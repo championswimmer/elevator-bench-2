@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#172c42">
+  <title>Elevator Simulator</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./script.ts"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <span class="brand-up">▲</span><span class="brand-down">▼</span>
+          <div class="brand-doors"></div>
+        </div>
+        <div>
+          <h1>Elevator Simulator</h1>
+          <p id="building-description">10 floors · 4 elevators</p>
+        </div>
+      </div>
+      <div class="header-controls">
+        <div id="run-status" class="run-status"><span class="live-dot"></span><span id="run-label">Running</span></div>
+        <div class="control-divider"></div>
+        <label for="speed" class="speed-control">
+          <span>Speed</span>
+          <select id="speed" aria-label="Simulation speed">
+            <option value="0.5">0.5x</option>
+            <option value="1" selected>1x</option>
+            <option value="2">2x</option>
+            <option value="4">4x</option>
+          </select>
+        </label>
+        <button id="pause" type="button" class="toolbar-button primary">
+          <span id="pause-icon" class="pause-icon" aria-hidden="true"></span>
+          <span id="pause-label">Pause</span>
+        </button>
+        <button id="reset" type="button" class="toolbar-button">
+          <span class="reset-icon" aria-hidden="true">↻</span> Reset
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="metrics" aria-label="Simulation metrics">
+      <article class="metric">
+        <div class="metric-icon trips-icon" aria-hidden="true">✓</div>
+        <div class="metric-content">
+          <h2>Completed trips</h2>
+          <div class="metric-value"><span id="completed-trips">0</span></div>
+          <p>Requests serviced</p>
+        </div>
+      </article>
+      <article class="metric">
+        <div class="metric-icon wait-icon" aria-hidden="true"><span></span></div>
+        <div class="metric-content">
+          <h2>Average wait time</h2>
+          <div class="metric-value"><span id="average-wait">0.0</span><span class="metric-unit">s</span></div>
+          <p>Per serviced request</p>
+        </div>
+      </article>
+      <article class="metric">
+        <div class="metric-icon calls-icon" aria-hidden="true">↕</div>
+        <div class="metric-content">
+          <h2>Pending hall calls</h2>
+          <div class="metric-value"><span id="pending-calls">0</span></div>
+          <p><span id="deferred-calls">0</span> awaiting assignment</p>
+        </div>
+      </article>
+      <article class="metric">
+        <div class="metric-icon clock-icon" aria-hidden="true"><span></span></div>
+        <div class="metric-content">
+          <h2>Simulation time</h2>
+          <div class="metric-value" id="simulation-time">00:00</div>
+          <p>Elapsed virtual time</p>
+        </div>
+      </article>
+    </section>
+
+    <div class="dashboard">
+      <section class="panel building-panel" aria-labelledby="building-title">
+        <header class="panel-header">
+          <div>
+            <h2 id="building-title">Building overview</h2>
+            <p>Use the hall buttons to call an elevator.</p>
+          </div>
+          <div class="scheduler-label"><span aria-hidden="true">↕</span> SCAN / LOOK</div>
+        </header>
+        <div class="building-scroll">
+          <div class="building-board" id="building-board">
+            <div class="board-heading" id="board-heading"></div>
+            <div class="board-body" id="board-body"></div>
+          </div>
+        </div>
+        <footer class="building-legend">
+          <span><i class="legend-square hall-lit"></i> Call pending</span>
+          <span><i class="legend-square door-lit"></i> Doors open</span>
+          <span class="legend-end">Ground floor = 0</span>
+        </footer>
+      </section>
+
+      <section class="panel controls-panel" aria-labelledby="controls-title">
+        <header class="panel-header">
+          <div>
+            <h2 id="controls-title">Elevator controls</h2>
+            <p>Select destinations and view live status.</p>
+          </div>
+          <span class="status-label"><span class="status-dot"></span> Live</span>
+        </header>
+        <div class="elevator-cards" id="elevator-cards"></div>
+        <footer class="controls-legend">
+          <span><i class="legend-square cabin-lit"></i> Destination selected</span>
+          <span>Stops shown in service order</span>
+        </footer>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
