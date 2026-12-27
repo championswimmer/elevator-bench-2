@@ -1,0 +1,4 @@
+{
+  "redirects": [{ "source": "/", "destination": "/dist/index.html", "type": 302 }],
+  "cleanUrls": false
+}

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Elevator Simulator</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <h1>Elevator Simulator</h1>
+      <div class="controls">
+        <button type="button" id="pause" class="control">Pause</button>
+        <button type="button" id="reset" class="control">Reset</button>
+        <div class="speeds" id="speeds" role="group" aria-label="Simulation speed"></div>
+      </div>
+    </header>
+
+    <main>
+      <section class="building" id="building" aria-label="Building"></section>
+
+      <div class="side">
+        <section aria-labelledby="status-heading">
+          <h2 id="status-heading">Live status</h2>
+          <dl class="metrics">
+            <div>
+              <dt>Completed trips</dt>
+              <dd id="completed">0</dd>
+            </div>
+            <div>
+              <dt>Average wait time</dt>
+              <dd id="average-wait">0.0 s</dd>
+            </div>
+            <div>
+              <dt>Calls waiting for a free elevator</dt>
+              <dd id="deferred">None</dd>
+            </div>
+          </dl>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Elevator</th>
+                  <th scope="col">State</th>
+                  <th scope="col">Floor</th>
+                  <th scope="col">Direction</th>
+                  <th scope="col">Doors</th>
+                  <th scope="col">Pending stops</th>
+                </tr>
+              </thead>
+              <tbody id="status-rows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section aria-labelledby="cabins-heading">
+          <h2 id="cabins-heading">Inside the cabins</h2>
+          <div class="cabins" id="cabins"></div>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="script.ts"></script>
+  </body>
+</html>
