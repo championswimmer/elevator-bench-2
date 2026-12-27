@@ -1,0 +1,361 @@
+/* styles.css */
+:root {
+  --floor-h: 64px;
+  --floor-count: 10;
+  --bg: #0e1320;
+  --panel: #161d30;
+  --panel-2: #1d2740;
+  --line: #273252;
+  --text: #dbe4ff;
+  --muted: #7d8cb3;
+  --accent: #4f8cff;
+  --accent-2: #38d39f;
+  --warn: #ffb454;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  margin: 0;
+  font-family: Segoe UI, system-ui, -apple-system, sans-serif;
+}
+
+.app-header {
+  display: flex;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 20px;
+}
+
+.app-header h1 {
+  letter-spacing: .4px;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  cursor: pointer;
+  border-radius: 6px;
+  padding: 6px 12px;
+  transition: background .15s, border-color .15s;
+  font-size: 13px;
+}
+
+.btn:hover {
+  background: #263354;
+}
+
+.btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.speed-group {
+  display: flex;
+  gap: 4px;
+}
+
+.traffic-toggle {
+  display: flex;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.metrics {
+  display: flex;
+  color: var(--muted);
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-left: auto;
+  font-size: 13px;
+}
+
+.metrics b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.app-main {
+  overflow-x: auto;
+  padding: 20px;
+}
+
+.building {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.floor-list {
+  flex-shrink: 0;
+  width: 210px;
+}
+
+.floor-row {
+  height: var(--floor-h);
+  display: flex;
+  border-bottom: 1px solid var(--line);
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+}
+
+.floor-row:first-child {
+  border-top: 1px solid var(--line);
+}
+
+.floor-label {
+  width: 52px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.floor-label small {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.waiting-badge {
+  background: var(--panel-2);
+  color: var(--muted);
+  display: inline-flex;
+  border-radius: 11px;
+  justify-content: center;
+  align-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  font-size: 12px;
+}
+
+.waiting-badge.has-waiters {
+  background: var(--warn);
+  color: #20160a;
+  font-weight: 700;
+}
+
+.call-btn {
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--muted);
+  cursor: pointer;
+  display: inline-flex;
+  border-radius: 6px;
+  justify-content: center;
+  align-items: center;
+  width: 30px;
+  height: 30px;
+  font-size: 13px;
+}
+
+.call-btn:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.call-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: 0 0 10px #4f8cff99;
+}
+
+.call-btn:disabled {
+  opacity: .25;
+  cursor: default;
+  pointer-events: none;
+}
+
+.shafts {
+  display: flex;
+  gap: 12px;
+}
+
+.shaft {
+  position: relative;
+  border: 1px solid var(--line);
+  background: repeating-linear-gradient(to top, transparent 0, transparent calc(var(--floor-h) - 1px), var(--line) calc(var(--floor-h) - 1px), var(--floor-h) var(--floor-h)), #101728;
+  overflow: hidden;
+  border-radius: 4px;
+  flex-shrink: 0;
+  width: 108px;
+}
+
+.car {
+  position: absolute;
+  height: calc(var(--floor-h) - 10px);
+  cursor: pointer;
+  will-change: transform;
+  overflow: hidden;
+  background: linear-gradient(#33507e, #243a5e);
+  border: 1px solid #3d5f94;
+  border-radius: 6px;
+  bottom: 5px;
+  left: 5px;
+  right: 5px;
+  box-shadow: 0 2px 10px #00000080;
+}
+
+.car:hover {
+  filter: brightness(1.15);
+}
+
+.car-display {
+  position: absolute;
+  text-align: center;
+  color: #cfe0ff;
+  text-shadow: 0 1px 2px #000c;
+  z-index: 3;
+  pointer-events: none;
+  font-size: 12px;
+  font-weight: 700;
+  top: 4px;
+  left: 0;
+  right: 0;
+}
+
+.car-load {
+  position: absolute;
+  text-align: center;
+  color: var(--accent-2);
+  z-index: 3;
+  pointer-events: none;
+  font-size: 10px;
+  bottom: 3px;
+  left: 0;
+  right: 0;
+}
+
+.door {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(#152238, #0e1728);
+  border-top: 2px solid #4a6ea8;
+  width: 50%;
+  transition: none;
+  top: 0;
+  bottom: 0;
+}
+
+.door.left {
+  border-right: 1px solid #060b14;
+  left: 0;
+}
+
+.door.right {
+  border-left: 1px solid #060b14;
+  right: 0;
+}
+
+.car-panel {
+  position: fixed;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  z-index: 10;
+  border-radius: 10px;
+  width: 240px;
+  padding: 14px;
+  bottom: 20px;
+  right: 20px;
+  box-shadow: 0 10px 40px #0009;
+}
+
+.car-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+
+.car-panel-display {
+  display: flex;
+  border: 1px solid var(--line);
+  background: #060b14;
+  border-radius: 6px;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+}
+
+#car-panel-floor {
+  color: var(--accent-2);
+  font-size: 26px;
+  font-weight: 700;
+}
+
+#car-panel-arrow {
+  color: var(--warn);
+  font-size: 18px;
+}
+
+#car-panel-load {
+  color: var(--muted);
+  margin-left: auto;
+  font-size: 12px;
+}
+
+.car-panel-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.floor-btn {
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  cursor: pointer;
+  border-radius: 6px;
+  height: 36px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.floor-btn:hover {
+  border-color: var(--accent);
+}
+
+.floor-btn.active {
+  background: var(--warn);
+  border-color: var(--warn);
+  color: #20160a;
+}
+
+.car-panel-doors {
+  display: flex;
+  gap: 8px;
+}
+
+.car-panel-doors .btn {
+  flex: 1;
+}

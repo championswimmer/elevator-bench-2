@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f3f4ef">
+  <title>Liftline — Elevator simulator</title>
+  
+  
+<link rel="stylesheet" crossorigin href="./index-v48mkqst.css"><script type="module" crossorigin src="./index-pgpsbt6s.js"></script></head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>liftline<span class="brand-period">.</span></span></div>
+      <div class="system-status"><span class="live-dot" id="live-dot"></span><span id="simulation-status">Simulation running</span><span class="status-divider"></span><time id="elapsed">00:00</time></div>
+    </div>
+  </header>
+  <main class="workspace">
+    <section class="intro">
+      <div>
+        <div class="intro-kicker" id="building-summary"></div>
+        <h1>Elevator simulator</h1>
+        <p>Call an elevator from any floor, then choose a destination inside its car.</p>
+      </div>
+      <div class="simulation-controls" aria-label="Simulation controls">
+        <div class="speed-control" aria-label="Simulation speed">
+          <span class="control-label">Speed</span>
+          <div class="speed-options" role="group" aria-label="Playback speed">
+            <button type="button" class="speed-button selected" data-speed="1" aria-pressed="true">1×</button>
+            <button type="button" class="speed-button" data-speed="2" aria-pressed="false">2×</button>
+            <button type="button" class="speed-button" data-speed="4" aria-pressed="false">4×</button>
+          </div>
+        </div>
+        <button type="button" class="control-button" id="reset-button" title="Reset simulation"><span class="reset-icon" aria-hidden="true">↻</span> Reset</button>
+        <button type="button" class="control-button primary" id="pause-button"><span class="pause-icon" id="pause-icon" aria-hidden="true"></span><span id="pause-label">Pause</span></button>
+      </div>
+    </section>
+
+    <section class="metrics" aria-label="Simulation metrics">
+      <div class="metric"><span class="metric-label"><span class="metric-symbol motion-symbol" aria-hidden="true">↕</span> Cars in motion</span><strong><span id="moving-count">0</span> <small id="total-cars"></small></strong><span class="metric-description" id="availability"></span></div>
+      <div class="metric"><span class="metric-label"><span class="metric-symbol call-symbol" aria-hidden="true">↑</span> Hall calls</span><strong id="waiting-count">0</strong><span class="metric-description">Waiting for pickup</span></div>
+      <div class="metric"><span class="metric-label"><span class="metric-symbol stops-symbol" aria-hidden="true">✓</span> Stops served</span><strong id="stops-count">0</strong><span class="metric-description">Total arrivals</span></div>
+      <div class="metric"><span class="metric-label"><span class="metric-symbol time-symbol" aria-hidden="true">◷</span> Average wait</span><strong id="average-wait">—</strong><span class="metric-description">Hall-call pickup time</span></div>
+    </section>
+
+    <div class="dashboard">
+      <section class="building-panel" aria-labelledby="building-heading">
+        <div class="building-header">
+          <div><h2 id="building-heading">Building overview</h2><p>Use the arrows to request a pickup.</p></div>
+          <div class="dispatch-label"><span class="dispatch-dot"></span> LOOK dispatch</div>
+        </div>
+        <div class="building-scroll" tabindex="0" aria-label="Building map">
+          <div class="building-grid" id="building-grid">
+            <div class="shaft-headings" id="shaft-headings"></div>
+            <div class="shaft-body" id="shaft-body"></div>
+          </div>
+        </div>
+        <div class="building-footer">
+          <div class="legend" aria-label="Elevator states">
+            <span><i class="legend-swatch idle-swatch"></i> Idle</span>
+            <span><i class="legend-swatch moving-swatch"></i> Moving</span>
+            <span><i class="legend-swatch open-swatch"></i> Doors open</span>
+            <span><i class="legend-swatch call-swatch"></i> Active call</span>
+          </div>
+          <span class="building-caption" id="building-caption"></span>
+        </div>
+      </section>
+
+      <section class="controls-panel" aria-labelledby="controls-heading">
+        <div class="controls-header"><div><h2 id="controls-heading">Car controls</h2><p>Select a destination floor in each elevator.</p></div><span class="car-count" id="car-count"></span></div>
+        <div class="car-controls" id="car-controls"></div>
+      </section>
+    </div>
+    <footer class="workspace-footer"><span><span class="footer-icon" aria-hidden="true">◎</span> Calls are automatically assigned to a suitable nearby elevator.</span><span>Ground floor = 0</span></footer>
+  </main>
+</body>
+</html>

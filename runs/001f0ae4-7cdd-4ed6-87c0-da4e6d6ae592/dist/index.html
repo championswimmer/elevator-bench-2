@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0c1116" />
+    <meta name="description" content="A live, interactive multi-car elevator operations simulator." />
+    <title>Ascend — Elevator Operations</title>
+    
+    
+  <link rel="stylesheet" crossorigin href="./index-35rvktt3.css"><script type="module" crossorigin src="./index-182t9ckw.js"></script></head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Ascend home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <path d="M8 27V5h16v22M5 27h22M16 5v22" stroke="currentColor" stroke-width="2" />
+              <path d="m11 12 2-2 2 2M17 20l2 2 2-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+          <span><strong>ASCEND</strong><small>Vertical mobility</small></span>
+        </a>
+        <div class="property-name">
+          <span class="property-icon" aria-hidden="true">⌂</span>
+          <span>MERIDIAN HOUSE<small>Building operations</small></span>
+        </div>
+        <div class="topbar-right">
+          <div class="system-status"><span class="status-dot"></span>All systems normal</div>
+          <time class="clock" id="clock">00:00:00</time>
+          <button class="icon-button" id="reset-button" aria-label="Reset simulation" title="Reset simulation">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 4v6h6M5.5 15a7 7 0 1 0 .5-7L4 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
+        </div>
+      </header>
+
+      <main>
+        <section class="page-heading">
+          <div>
+            <p class="eyebrow">LIVE OPERATIONS <span></span> <b id="building-summary">10 FLOORS · 4 CARS</b></p>
+            <h1>Every floor, <em>in sync.</em></h1>
+            <p class="subtitle">A real-time view of your building in motion.</p>
+          </div>
+          <div class="simulation-controls" aria-label="Simulation controls">
+            <button class="control-button pause-button" id="pause-button">
+              <svg id="pause-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7 5v10M13 5v10" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+              <span id="pause-label">Pause</span>
+            </button>
+            <div class="speed-control" role="group" aria-label="Simulation speed">
+              <button data-speed="0.5">0.5×</button>
+              <button data-speed="1" class="active" aria-pressed="true">1×</button>
+              <button data-speed="2">2×</button>
+            </div>
+            <button class="control-button random-button" id="random-button">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 5h2.5c3.5 0 4.5 10 8 10H17m-3-3 3 3-3 3M3 15h2.5c1.4 0 2.3-1.6 3.2-3.5M13.5 5H17m-3-3 3 3-3 3M9 6.5c.3-.5.7-1.5 1.5-1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              Random call
+            </button>
+          </div>
+        </section>
+
+        <section class="metrics" aria-label="Live building metrics">
+          <article class="metric-card">
+            <div class="metric-icon amber"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 7v5l3 2M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg></div>
+            <div><p>Pending hall calls</p><strong id="metric-calls">0</strong></div>
+            <span class="metric-note" id="calls-note">No waiting passengers</span>
+          </article>
+          <article class="metric-card">
+            <div class="metric-icon mint"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 20V4h12v16M3 20h18M12 4v16" stroke="currentColor" stroke-width="1.7" /><path d="m9 9 2-2 2 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg></div>
+            <div><p>Cars in motion</p><strong id="metric-moving">0</strong></div>
+            <span class="metric-note" id="moving-note">of 4 cars active</span>
+          </article>
+          <article class="metric-card">
+            <div class="metric-icon blue"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7" /></svg></div>
+            <div><p>Stops completed</p><strong id="metric-stops">0</strong></div>
+            <span class="metric-note">This session</span>
+          </article>
+          <article class="metric-card">
+            <div class="metric-icon violet"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v9l5 3M4.9 4.9a10 10 0 1 0 14.2 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg></div>
+            <div><p>Average wait</p><strong id="metric-wait">0<span>s</span></strong></div>
+            <span class="metric-note">Call to pickup</span>
+          </article>
+        </section>
+
+        <div class="workspace">
+          <section class="panel building-panel">
+            <div class="panel-header">
+              <div><h2>Building overview</h2><p>Live position and availability</p></div>
+              <div class="legend"><span><i class="legend-dot moving"></i>In motion</span><span><i class="legend-dot open"></i>At floor</span></div>
+            </div>
+            <div class="building-scroll">
+              <div class="building-header" id="building-header">
+                <span>FLOOR</span><span>HALL CALL</span>
+                <div class="shaft-tabs" id="shaft-tabs"></div>
+              </div>
+              <div class="building-body" id="building-body">
+                <div class="floor-column" id="floor-column"></div>
+                <div class="hall-column" id="hall-column"></div>
+                <div class="shafts" id="shafts"></div>
+              </div>
+            </div>
+            <div class="building-footer">
+              <span><i class="pulse-dot"></i><b id="live-label">Live simulation</b></span>
+              <span>Nearest-car dispatch · Directional scheduling</span>
+            </div>
+          </section>
+
+          <aside class="side-column">
+            <section class="panel car-panel">
+              <div class="panel-header car-panel-header"><div><h2>Car controls</h2><p>Select a destination</p></div><span class="capacity-label">8 PERSON CAPACITY</span></div>
+              <div class="car-selector" id="car-selector" role="tablist" aria-label="Select elevator"></div>
+              <div class="car-status-block">
+                <div class="floor-display"><span id="selected-floor">00</span><div><small>CURRENT FLOOR</small><strong id="selected-state">Idle</strong></div><span class="direction-indicator" id="direction-indicator">↕</span></div>
+                <div class="route-info"><span>Next stop <strong id="next-stop">—</strong></span><span>Stops queued <strong id="queued-stops">0</strong></span></div>
+              </div>
+              <div class="destination-heading"><span>DESTINATION FLOOR</span><small id="selected-car-label">CAR 01</small></div>
+              <div class="destination-grid" id="destination-grid"></div>
+              <div class="car-actions">
+                <button id="doors-button"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 17V3h14v14M10 3v14M1 17h18M6 10h.01M14 10h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg><span>Open doors</span></button>
+                <div class="occupancy"><span><b id="passenger-count">0</b> / 8</span><div class="occupancy-bars" id="occupancy-bars" aria-label="Passenger occupancy"></div></div>
+              </div>
+            </section>
+
+            <section class="panel activity-panel">
+              <div class="panel-header"><div><h2>Activity feed</h2><p>Latest building events</p></div><span class="live-tag"><i></i>LIVE</span></div>
+              <div class="activity-list" id="activity-list" aria-live="polite"></div>
+            </section>
+          </aside>
+        </div>
+      </main>
+      <footer class="page-footer"><span>ASCEND OS <b>·</b> SMART DISPATCH</span><span>Click a hall call to request a car <b>·</b> Select a car above to send it to any floor</span></footer>
+    </div>
+  </body>
+</html>
