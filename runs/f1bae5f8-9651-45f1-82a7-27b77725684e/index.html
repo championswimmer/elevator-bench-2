@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Elevator Simulator — Multi-Floor SCAN/LOOK Control</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="top-bar">
+        <div class="brand">
+          <div class="brand-title-row">
+            <h1>Elevator Simulator</h1>
+            <span id="sim-status-pill" class="status-pill">RUNNING</span>
+          </div>
+          <p id="app-subtitle" class="subtitle">SCAN / LOOK Scheduler · 10 Floors · 4 Elevators</p>
+        </div>
+
+        <div class="controls-bar" role="toolbar" aria-label="Simulation Controls">
+          <div class="control-group">
+            <button id="btn-pause" type="button" class="ctrl-btn ctrl-btn-primary" aria-pressed="false">
+              Pause
+            </button>
+            <button id="btn-reset" type="button" class="ctrl-btn ctrl-btn-danger">
+              Reset
+            </button>
+          </div>
+
+          <div class="speed-group">
+            <span class="control-label">Speed</span>
+            <div id="speed-controls" class="speed-segmented" role="group" aria-label="Speed multiplier"></div>
+          </div>
+        </div>
+
+        <section class="metrics-strip" aria-label="Aggregate Metrics">
+          <div class="metric-card">
+            <span class="metric-label">Completed Trips</span>
+            <span id="metric-trips" class="metric-value">0</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Avg Wait Time</span>
+            <span id="metric-avg-wait" class="metric-value">0.00s</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Sim Clock</span>
+            <span id="metric-sim-time" class="metric-value">0.0s</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Active Calls</span>
+            <span id="metric-pending-calls" class="metric-value">0</span>
+          </div>
+        </section>
+      </header>
+
+      <main class="workspace">
+        <section class="building-stage" aria-label="Building Elevator Shafts and Floor Hall Calls">
+          <div id="building-grid" class="building-grid"></div>
+        </section>
+
+        <aside class="status-panel" aria-label="Elevator Live Status and Interior Cabin Panels">
+          <div class="panel-header">
+            <h2>Live Status &amp; Cabin Controls</h2>
+            <span class="panel-hint">Select floor destinations inside any elevator</span>
+          </div>
+          <div id="elevator-cards" class="elevator-cards-grid"></div>
+        </aside>
+      </main>
+    </div>
+
+    <script type="module" src="./script.ts"></script>
+  </body>
+</html>

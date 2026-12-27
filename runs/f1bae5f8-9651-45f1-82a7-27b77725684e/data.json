@@ -1,0 +1,100 @@
+{
+  "id": "f1bae5f8-9651-45f1-82a7-27b77725684e",
+  "created_at": "2026-12-27T00:12:57.299Z",
+  "folder": "/home/championswimmer/Development/LLM/elevator-bench-2/runs/f1bae5f8-9651-45f1-82a7-27b77725684e",
+  "prompt": {
+    "type": "specific",
+    "source": "seed/PROMPT-specific.md"
+  },
+  "harness": "antigravity-cli",
+  "notes": "neon-only non subagent, specific run",
+  "analysis": {
+    "analysed_at": "2026-12-27T00:22:13.712Z",
+    "harness": "antigravity-cli",
+    "session_files": [
+      "/home/championswimmer/.gemini/antigravity-cli/brain/5bbfca23-4c30-46dd-9dea-1d6d13b54805/.system_generated/logs/transcript.jsonl"
+    ],
+    "models_used": [
+      "gemini-4-neon-high"
+    ],
+    "timing": {
+      "start_time": "2026-12-27T00:13:24.000Z",
+      "end_time": "2026-12-27T00:21:12.000Z",
+      "duration_seconds": 468.0,
+      "duration_hms": "00:07:48",
+      "duration_human": "7m 48s"
+    },
+    "tokens": {
+      "input": 114782,
+      "output": 67577,
+      "cache_read": 875601,
+      "cache_write": 0,
+      "reasoning": 0,
+      "total": 1057960
+    },
+    "calls": 16,
+    "stats": {
+      "turns": 1,
+      "tool_calls": 30,
+      "tool_calls_errored": 0,
+      "tool_call_error_rate_pct": 0.0,
+      "llm_calls": {
+        "main": 16,
+        "subagent": 0,
+        "total": 16
+      }
+    },
+    "cost": {
+      "total_usd": 1.489341,
+      "complete": true,
+      "sources": [
+        "estimated"
+      ],
+      "unknown_models": []
+    },
+    "by_model": {
+      "gemini-4-neon-high": {
+        "model": "gemini-4-neon-high",
+        "provider": null,
+        "calls": 16,
+        "main_calls": 16,
+        "subagent_calls": 0,
+        "tokens": {
+          "input": 114782,
+          "output": 67577,
+          "cache_read": 875601,
+          "cache_write": 0,
+          "reasoning": 0,
+          "total": 1057960
+        },
+        "cost_usd": 1.489341,
+        "cost_source": "estimated",
+        "reported_cost_usd": null,
+        "extra": {}
+      }
+    },
+    "source": {
+      "js": {
+        "files": 8,
+        "lines": 2027
+      },
+      "css": {
+        "files": 1,
+        "lines": 856
+      },
+      "html": {
+        "files": 1,
+        "lines": 73
+      },
+      "total": {
+        "files": 10,
+        "lines": 2956
+      }
+    },
+    "extra": {
+      "conversation_ids": [
+        "5bbfca23-4c30-46dd-9dea-1d6d13b54805"
+      ]
+    }
+  }
+}
